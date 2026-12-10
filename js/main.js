@@ -1,0 +1,575 @@
+(() => {
+  // ── 1. Mobile navigation drawer ───────────────────────────────
+  const toggleBtn = document.querySelector('[data-editorial-menu-toggle]');
+  const closeBtn = document.querySelector('[data-editorial-menu-close]');
+  const mobileDrawer = document.querySelector('[data-editorial-mobile-nav]');
+
+  const getFocusableInDrawer = () => {
+    if (!mobileDrawer) return [];
+    return Array.from(
+      mobileDrawer.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => el.offsetParent !== null);
+  };
+
+  const setMobileMenuOpen = (isOpen) => {
+    if (!mobileDrawer) return;
+    mobileDrawer.classList.toggle('hidden', !isOpen);
+    document.body.classList.toggle('overflow-hidden', isOpen);
+    if (toggleBtn) toggleBtn.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen && closeBtn) closeBtn.focus();
+    else if (!isOpen && toggleBtn) toggleBtn.focus();
+  };
+
+  if (toggleBtn && mobileDrawer) {
+    toggleBtn.addEventListener('click', () => {
+      const expanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+      setMobileMenuOpen(!expanded);
+    });
+  }
+  if (closeBtn && mobileDrawer) {
+    closeBtn.addEventListener('click', () => setMobileMenuOpen(false));
+  }
+  if (mobileDrawer) {
+    mobileDrawer.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || mobileDrawer.classList.contains('hidden')) return;
+      const focusable = getFocusableInDrawer();
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+
+    mobileDrawer.addEventListener('click', (e) => {
+      const link = e.target.closest('a[href^="#"]');
+      if (link) setMobileMenuOpen(false);
+    });
+  }
+
+  // Collapse mobile submenus by default behind +/- accordion toggles
+  document.querySelectorAll('.editorial-mobile-primary-nav > li, .editorial-mobile-user-nav > li').forEach((item) => {
+    const submenu = item.querySelector(':scope > ul');
+    const trigger = item.querySelector(':scope > a');
+    if (!submenu || !trigger) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'editorial-mobile-sub-toggle';
+    btn.setAttribute('aria-expanded', 'false');
+    btn.setAttribute('aria-label', `${trigger.textContent.trim()} submenu`);
+    btn.textContent = '+';
+
+    btn.addEventListener('click', () => {
+      const open = item.classList.toggle('is-open');
+      btn.setAttribute('aria-expanded', String(open));
+      btn.textContent = open ? '−' : '+';
+    });
+
+    trigger.after(btn);
+  });
+
+  // ── 2. Desktop submenus & active nav link ─────────────────────
+  document.querySelectorAll('.editorial-nav-list > li, .editorial-util-user-nav > li').forEach((item) => {
+    const submenu = item.querySelector(':scope > ul');
+    const trigger = item.querySelector(':scope > a');
+    if (!submenu || !trigger) return;
+
+    item.classList.add('has-sub');
+    trigger.setAttribute('aria-haspopup', 'true');
+    trigger.setAttribute('aria-expanded', 'false');
+
+    trigger.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        item.classList.remove('is-open');
+        trigger.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+
+  document.addEventListener('click', (e) => {
+    document.querySelectorAll('.editorial-nav-list > li.is-open, .editorial-util-user-nav > li.is-open').forEach((item) => {
+      if (!item.contains(e.target)) {
+        item.classList.remove('is-open');
+        const link = item.querySelector(':scope > a');
+        if (link) link.setAttribute('aria-expanded', 'false');
+      }
+    });
+  });
+
+  const stripIndexPhp = (pathname) => pathname.replace(/^\/index\.php(?=\/|$)/i, '') || '/';
+
+  const normalizeComparablePath = (href, originHome = '') => {
+    if (!href || href.startsWith('#') || href.startsWith('javascript:')) return '';
+    try {
+      const parsed = new URL(href, window.location.origin);
+      const rawPath = stripIndexPhp(parsed.pathname).replace(/\/+$/, '') || '/';
+      if (parsed.origin !== window.location.origin) {
+        if (!originHome || (rawPath !== originHome && !rawPath.startsWith(`${originHome}/`))) {
+          return '';
+        }
+      }
+      if (originHome && rawPath === `${originHome}/index`) {
+        return originHome;
+      }
+      return rawPath;
+    } catch {
+      return '';
+    }
+  };
+
+  const homeAnchor = document.querySelector('[data-editorial-home-link]');
+  const rawHome = homeAnchor ? normalizeComparablePath(homeAnchor.getAttribute('href') || '') : '';
+  const homePath = rawHome ? (rawHome.replace(/\/index$/i, '') || '/') : '';
+  const currentPath = normalizeComparablePath(window.location.href, homePath);
+
+  const scoreMatch = (targetPath) => {
+    if (!targetPath || !currentPath) return -1;
+    if (currentPath === targetPath) return targetPath.length + 100000;
+    if (homePath && targetPath === homePath && currentPath === `${homePath}/index`) {
+      return targetPath.length + 100000;
+    }
+    if (targetPath !== homePath && targetPath !== '/' && currentPath.startsWith(`${targetPath}/`)) {
+      return targetPath.length;
+    }
+    return -1;
+  };
+
+  const markContainerActiveLinks = (containerSelector, options = {}) => {
+    const { markTopParent = true, exactOnly = false, autoOpenMobileParent = false } = options;
+    document.querySelectorAll(containerSelector).forEach((container) => {
+      const anchors = Array.from(container.querySelectorAll('a[href]'));
+      if (!anchors.length) return;
+
+      let bestScore = -1;
+      const bestAnchors = [];
+      anchors.forEach((anchor) => {
+        const targetPath = normalizeComparablePath(anchor.getAttribute('href') || '', homePath);
+        const s = scoreMatch(targetPath);
+        if (exactOnly && s < 100000) return;
+        if (s > bestScore) {
+          bestScore = s;
+          bestAnchors.length = 0;
+          bestAnchors.push(anchor);
+        } else if (s > -1 && s === bestScore) {
+          bestAnchors.push(anchor);
+        }
+      });
+
+      if (bestScore < 0) return;
+
+      bestAnchors.forEach((activeAnchor) => {
+        activeAnchor.classList.add('is-active');
+        if (bestScore >= 100000) {
+          activeAnchor.setAttribute('aria-current', 'page');
+        }
+        const topItem = activeAnchor.closest(`${containerSelector} > li`);
+        if (topItem) {
+          const topAnchor = topItem.querySelector(':scope > a');
+          if (markTopParent && topAnchor && topAnchor !== activeAnchor) {
+            topAnchor.classList.add('is-active');
+          }
+          if (autoOpenMobileParent && activeAnchor.closest('ul') !== container) {
+            topItem.classList.add('is-open');
+            const toggle = topItem.querySelector(':scope > .editorial-mobile-sub-toggle');
+            if (toggle) {
+              toggle.setAttribute('aria-expanded', 'true');
+              toggle.textContent = '−';
+            }
+          }
+        }
+      });
+    });
+  };
+
+  if (homeAnchor && homePath && currentPath === homePath) {
+    homeAnchor.setAttribute('aria-current', 'page');
+  }
+
+  markContainerActiveLinks('.editorial-nav-list', { markTopParent: true });
+  markContainerActiveLinks('.editorial-mobile-primary-nav', { markTopParent: true, autoOpenMobileParent: true });
+  markContainerActiveLinks('.editorial-mobile-user-nav', { markTopParent: true, autoOpenMobileParent: true });
+  markContainerActiveLinks('.editorial-util', { markTopParent: true });
+  markContainerActiveLinks('.editorial-footer ul', { markTopParent: false });
+
+  // ── 3. Header Search Overlay (Ctrl/Cmd+K, /, icon button) ─────
+  const searchOverlay = document.querySelector('[data-editorial-search-overlay]');
+  const searchInput = document.querySelector('[data-editorial-search-input]');
+  const searchTriggers = document.querySelectorAll('[data-editorial-search-trigger]');
+  const searchClose = document.querySelector('[data-editorial-search-close]');
+
+  const setSearchOpen = (isOpen) => {
+    if (!searchOverlay) return;
+    searchOverlay.classList.toggle('hidden', !isOpen);
+    if (isOpen && searchInput) requestAnimationFrame(() => searchInput.focus());
+  };
+
+  searchTriggers.forEach((trigger) => {
+    trigger.addEventListener('click', (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      setSearchOpen(true);
+    });
+  });
+  if (searchClose) searchClose.addEventListener('click', () => setSearchOpen(false));
+  if (searchOverlay) {
+    searchOverlay.addEventListener('click', (e) => {
+      if (e.target === searchOverlay) setSearchOpen(false);
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (searchOverlay && !searchOverlay.classList.contains('hidden')) setSearchOpen(false);
+      if (mobileDrawer && !mobileDrawer.classList.contains('hidden')) setMobileMenuOpen(false);
+      return;
+    }
+
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+      e.preventDefault();
+      setSearchOpen(true);
+      return;
+    }
+
+    const activeTag = document.activeElement ? document.activeElement.tagName : '';
+    const isEditable = ['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag) ||
+      (document.activeElement && document.activeElement.isContentEditable);
+    if (e.key === '/' && !isEditable) {
+      e.preventDefault();
+      setSearchOpen(true);
+    }
+  });
+
+  // ── 4. Sticky Header Offset, Shared Auto-TOC & Scroll Spy ────
+  const masthead = document.getElementById('headerNavigationContainer');
+  const syncStickyHeaderHeight = () => {
+    if (!masthead) return;
+    const h = Math.ceil(masthead.getBoundingClientRect().height);
+    if (h > 0) {
+      document.documentElement.style.setProperty('--editorial-header-h', `${h}px`);
+    }
+  };
+  syncStickyHeaderHeight();
+  window.addEventListener('resize', syncStickyHeaderHeight, { passive: true });
+  if (masthead && typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(syncStickyHeaderHeight).observe(masthead);
+  }
+
+  const bindScrollSpy = (entries) => {
+    if (!entries.length) return;
+    const updateActive = () => {
+      const offset = masthead ? masthead.getBoundingClientRect().height + 64 : 140;
+      let current = entries[0];
+      for (const entry of entries) {
+        if (entry.heading.getBoundingClientRect().top <= offset) {
+          current = entry;
+        }
+      }
+      entries.forEach(({ link }) => link.classList.toggle('is-on', link === current?.link));
+    };
+    window.addEventListener('scroll', updateActive, { passive: true });
+    updateActive();
+  };
+
+  const buildToc = (sourceEl, listEl, selector = 'h2, h3') => {
+    if (!sourceEl || !listEl) return [];
+    const headings = Array.from(sourceEl.querySelectorAll(selector)).filter((h) => {
+      return !h.classList.contains('pkp_screen_reader') && h.textContent.trim().length > 0;
+    });
+    if (!headings.length) {
+      const aside = listEl.closest('aside');
+      if (aside) {
+        aside.classList.add('hidden');
+        const grid = aside.parentElement;
+        if (grid && listEl.hasAttribute('data-editorial-auto-toc')) {
+          grid.classList.add('!grid-cols-[minmax(0,1fr)]');
+        } else if (grid && listEl.id === 'editorialTocList') {
+          grid.classList.add('editorial-art-body--no-toc');
+        }
+      }
+      return [];
+    }
+
+    const links = [];
+    headings.forEach((heading, idx) => {
+      if (!heading.id) {
+        const slug = heading.textContent.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        heading.id = slug ? `sec-${slug}-${idx}` : `sec-${idx}`;
+      }
+      const link = document.createElement('a');
+      link.href = `#${heading.id}`;
+      link.textContent = heading.textContent.trim();
+      if (listEl.tagName === 'UL') {
+        const li = document.createElement('li');
+        li.appendChild(link);
+        listEl.appendChild(li);
+      } else {
+        listEl.appendChild(link);
+      }
+      links.push({ heading, link });
+    });
+
+    bindScrollSpy(links);
+    return links;
+  };
+
+  // Article reading progress bar + TOC
+  const artBar = document.getElementById('editorialArtBar');
+  const artContent = document.getElementById('editorialArtContent');
+  const artTocList = document.getElementById('editorialTocList');
+  if (artContent && artTocList) {
+    buildToc(artContent, artTocList, 'h2.editorial-toc-heading, h2.label');
+  }
+  if (artBar && artContent) {
+    const updateProgress = () => {
+      const rect = artContent.getBoundingClientRect();
+      const total = Math.max(1, artContent.offsetHeight - window.innerHeight * 0.6);
+      const passed = Math.min(total, Math.max(0, -rect.top + 120));
+      artBar.style.width = `${Math.round((passed / total) * 100)}%`;
+    };
+    window.addEventListener('scroll', updateProgress, { passive: true });
+    updateProgress();
+  }
+
+  // Generic Auto "On This Page" TOC (About, Privacy, Information, Masthead, History, Subscriptions, ORCID)
+  const autoTocNav = document.querySelector('[data-editorial-auto-toc]');
+  const autoTocSource = document.querySelector('[data-editorial-toc-source]');
+  if (autoTocNav && autoTocSource) {
+    buildToc(autoTocSource, autoTocNav, 'h2, h3');
+  }
+
+  // Static anchor link scroll spy (e.g. Submissions left rail)
+  document.querySelectorAll('[data-editorial-scrollspy]').forEach((navEl) => {
+    const entries = [];
+    navEl.querySelectorAll('a[href^="#"]').forEach((link) => {
+      const targetId = link.getAttribute('href').slice(1);
+      const target = targetId ? document.getElementById(targetId) : null;
+      if (target) entries.push({ heading: target, link });
+    });
+    bindScrollSpy(entries);
+  });
+
+  // ── 5. Article Cite & Share Rail Actions ──────────────────────
+  const citeBtn = document.querySelector('[data-editorial-cite-btn]');
+  if (citeBtn) {
+    citeBtn.addEventListener('click', () => {
+      const target = document.getElementById('citationOutput') || document.querySelector('.editorial-details-plugins .citation');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const fmtBtn = document.querySelector('[aria-controls="cslCitationFormats"]');
+        if (fmtBtn && fmtBtn.getAttribute('aria-expanded') !== 'true') {
+          fmtBtn.click();
+        }
+      }
+    });
+  }
+
+  const shareBtn = document.querySelector('[data-editorial-share-btn]');
+  if (shareBtn) {
+    const labelEl = shareBtn.querySelector('[data-share-label]');
+    const defaultLabel = labelEl ? labelEl.textContent : shareBtn.textContent;
+    const copiedLabel = shareBtn.getAttribute('data-copied-label') || 'Copied';
+
+    shareBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        if (labelEl) labelEl.textContent = copiedLabel;
+        setTimeout(() => {
+          if (labelEl) labelEl.textContent = defaultLabel;
+        }, 2000);
+      } catch {
+        // Fallback if clipboard API unavailable
+        window.prompt('Copy article URL:', window.location.href);
+      }
+    });
+  }
+
+  // ── 6. Issue Archive Controls (Grid/List + Year filter) ───────
+  const archiveControls = document.querySelector('[data-editorial-archive-controls]');
+  if (archiveControls) {
+    const viewButtons = archiveControls.querySelectorAll('[data-archive-view]');
+    const yearSelect = archiveControls.querySelector('[data-editorial-archive-year]');
+    const countLabel = archiveControls.querySelector('[data-editorial-archive-count]');
+    const issueCards = Array.from(document.querySelectorAll('[data-editorial-issue-card]'));
+
+    viewButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-archive-view');
+        const isList = mode === 'list';
+        document.body.classList.toggle('editorial-archive-list-mode', isList);
+        viewButtons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('bg-ink', active);
+          b.classList.toggle('text-paper', active);
+          b.classList.toggle('text-ink-2', !active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+      });
+    });
+
+    if (yearSelect) {
+      yearSelect.addEventListener('change', () => {
+        const selected = yearSelect.value;
+        let visible = 0;
+        issueCards.forEach((card) => {
+          const cardYear = card.getAttribute('data-issue-year') || '';
+          const show = selected === 'all' || cardYear === selected;
+          card.classList.toggle('hidden', !show);
+          if (show) visible++;
+        });
+        if (countLabel) {
+          const singular = countLabel.getAttribute('data-singular') || 'issue';
+          const plural = countLabel.getAttribute('data-plural') || 'issues';
+          countLabel.textContent = `${visible} ${visible === 1 ? singular : plural}`;
+        }
+      });
+    }
+  }
+
+  // ── 7. Auth Password Visibility Toggle (Login + Progressive Register) ──
+  const wirePasswordToggle = (btn, input) => {
+    const showIcon = btn.querySelector('[data-eye-show]');
+    const hideIcon = btn.querySelector('[data-eye-hide]');
+    const showLabel = btn.getAttribute('data-show-label') || 'Show password';
+    const hideLabel = btn.getAttribute('data-hide-label') || 'Hide password';
+
+    btn.addEventListener('click', () => {
+      const reveal = input.type === 'password';
+      input.type = reveal ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', String(reveal));
+      btn.setAttribute('aria-label', reveal ? hideLabel : showLabel);
+      if (showIcon) showIcon.classList.toggle('hidden', reveal);
+      if (hideIcon) hideIcon.classList.toggle('hidden', !reveal);
+      input.focus();
+    });
+  };
+
+  document.querySelectorAll('[data-editorial-password-toggle]').forEach((btn) => {
+    const targetId = btn.getAttribute('aria-controls');
+    const input = targetId ? document.getElementById(targetId) : null;
+    if (input) wirePasswordToggle(btn, input);
+  });
+
+  const registerForm = document.getElementById('register');
+  if (registerForm) {
+    const showTxt = registerForm.getAttribute('data-show-password') || 'Show password';
+    const hideTxt = registerForm.getAttribute('data-hide-password') || 'Hide password';
+    registerForm.querySelectorAll('input[type="password"]').forEach((pwInput) => {
+      if (!pwInput.id || pwInput.closest('.relative')?.querySelector('[data-editorial-password-toggle]')) return;
+      const wrapper = document.createElement('div');
+      wrapper.className = 'relative';
+      pwInput.parentNode.insertBefore(wrapper, pwInput);
+      wrapper.appendChild(pwInput);
+      pwInput.classList.add('pr-11');
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.setAttribute('data-editorial-password-toggle', '');
+      btn.setAttribute('aria-controls', pwInput.id);
+      btn.setAttribute('aria-pressed', 'false');
+      btn.setAttribute('aria-label', showTxt);
+      btn.setAttribute('data-show-label', showTxt);
+      btn.setAttribute('data-hide-label', hideTxt);
+      btn.className = 'absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-3 hover:bg-paper-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent cursor-pointer transition-colors';
+      btn.innerHTML = '<svg data-eye-show width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg><svg data-eye-hide class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+      wrapper.appendChild(btn);
+      wirePasswordToggle(btn, pwInput);
+    });
+  }
+
+  // ── 8. One-Click Copy Citation Text ─────────────────────────
+  const pluginRail = document.querySelector('.editorial-details-plugins');
+  const citationOut = document.getElementById('citationOutput');
+  if (pluginRail && citationOut) {
+    const copyLabel = pluginRail.getAttribute('data-copy-label') || 'Copy citation';
+    const copiedLabel = pluginRail.getAttribute('data-copied-label') || 'Copied';
+    const copyBtn = document.createElement('button');
+    copyBtn.type = 'button';
+    copyBtn.className = 'editorial-copy-cite-btn';
+    copyBtn.textContent = copyLabel;
+    copyBtn.addEventListener('click', async () => {
+      const citationText = (citationOut.textContent || '').replace(/\s+/g, ' ').trim();
+      if (!citationText) return;
+      try {
+        await navigator.clipboard.writeText(citationText);
+        copyBtn.textContent = copiedLabel;
+        setTimeout(() => { copyBtn.textContent = copyLabel; }, 2000);
+      } catch {
+        window.prompt(copyLabel, citationText);
+      }
+    });
+    citationOut.after(copyBtn);
+  }
+
+  // ── 9. Highlights Carousel Controls & Back-to-Top ─────────────
+  document.querySelectorAll('.highlights').forEach((wrap) => {
+    const track = wrap.querySelector('.swiper-wrapper');
+    const slides = track ? track.querySelectorAll('.swiper-slide') : [];
+    const prevBtn = wrap.querySelector('.swiper-button-prev');
+    const nextBtn = wrap.querySelector('.swiper-button-next');
+    if (!track || slides.length <= 3 || !prevBtn || !nextBtn) return;
+
+    wrap.classList.add('is-scrollable');
+    prevBtn.type = 'button';
+    nextBtn.type = 'button';
+    prevBtn.setAttribute('aria-label', 'Previous');
+    nextBtn.setAttribute('aria-label', 'Next');
+    const stepPx = () => Math.max(280, Math.round(track.clientWidth * 0.75));
+    const smoothOpt = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    prevBtn.addEventListener('click', () => track.scrollBy({ left: -stepPx(), behavior: smoothOpt }));
+    nextBtn.addEventListener('click', () => track.scrollBy({ left: stepPx(), behavior: smoothOpt }));
+  });
+
+  const backToTopBtn = document.querySelector('[data-editorial-back-to-top]');
+  if (backToTopBtn) {
+    const toggleBackToTop = () => {
+      backToTopBtn.classList.toggle('hidden', window.scrollY < 420);
+    };
+    window.addEventListener('scroll', toggleBackToTop, { passive: true });
+    toggleBackToTop();
+    backToTopBtn.addEventListener('click', () => {
+      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      window.scrollTo({ top: 0, behavior });
+    });
+  }
+
+  // ── 10. Header Dark / Light Mode Toggle ───────────────────────
+  const themeToggleBtn = document.querySelector('[data-editorial-theme-toggle]');
+  if (themeToggleBtn) {
+    const rootEl = document.documentElement;
+    const darkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    const isDarkActive = () => {
+      const mode = rootEl.getAttribute('data-color-mode') || 'light';
+      return mode === 'dark' || (mode === 'auto' && Boolean(darkMedia && darkMedia.matches));
+    };
+    const syncThemeButton = () => {
+      const dark = isDarkActive();
+      const label = dark
+        ? (themeToggleBtn.getAttribute('data-light-label') || 'Switch to light mode')
+        : (themeToggleBtn.getAttribute('data-dark-label') || 'Switch to dark mode');
+      themeToggleBtn.setAttribute('aria-pressed', String(dark));
+      themeToggleBtn.setAttribute('aria-label', label);
+      themeToggleBtn.setAttribute('title', label);
+    };
+
+    syncThemeButton();
+    themeToggleBtn.addEventListener('click', () => {
+      const nextMode = isDarkActive() ? 'light' : 'dark';
+      rootEl.setAttribute('data-color-mode', nextMode);
+      try {
+        localStorage.setItem('editorial-color-mode', nextMode);
+      } catch {
+        // Ignore storage errors in restricted browsing contexts
+      }
+      syncThemeButton();
+    });
+
+    if (darkMedia && typeof darkMedia.addEventListener === 'function') {
+      darkMedia.addEventListener('change', syncThemeButton);
+    }
+  }
+})();

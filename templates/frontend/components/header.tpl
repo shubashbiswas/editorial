@@ -1,0 +1,232 @@
+{**
+ * plugins/themes/editorial/templates/frontend/components/header.tpl
+ *
+ * Editorial top utility bar, sticky glassmorphic masthead, search overlay, and mobile menu.
+ *}
+{strip}
+	{assign var="showingLogo" value=true}
+	{if !$displayPageHeaderLogo}
+		{assign var="showingLogo" value=false}
+	{/if}
+{/strip}
+<!DOCTYPE html>
+<html lang="{$currentLocale|replace:"_":"-"}" xml:lang="{$currentLocale|replace:"_":"-"}" data-palette="{$editorialPalette|escape|default:"navy"}" data-color-mode="{$editorialColorMode|escape|default:"light"}">
+{if !$pageTitleTranslated}{capture assign="pageTitleTranslated"}{translate key=$pageTitle}{/capture}{/if}
+{include file="frontend/components/headerHead.tpl"}
+<body class="min-h-screen flex flex-col bg-paper text-ink pkp_page_{$requestedPage|escape|default:"index"} pkp_op_{$requestedOp|escape|default:"index"}{if $showingLogo} has_site_logo{/if}" dir="{$currentLocaleLangDir|escape|default:"ltr"}">
+
+	<div class="pkp_structure_page flex min-h-screen flex-col">
+
+		{include file="frontend/components/skipLinks.tpl"}
+
+		{* Top Dark Utility Bar *}
+		<div class="editorial-util bg-ink text-paper">
+			<div class="editorial-header-wrap flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.08em]">
+				<div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-paper/85">
+					<span class="inline-flex items-center gap-2">
+						<span class="editorial-util-dot shrink-0" aria-hidden="true"></span>
+						<span>{translate key="plugins.themes.editorial.openAccess"} &middot; {translate key="plugins.themes.editorial.peerReviewed"}</span>
+					</span>
+					{if $currentContext}
+						{if $currentContext->getData('printIssn')}
+							<span class="hidden md:inline whitespace-nowrap text-paper/75">ISSN {$currentContext->getData('printIssn')|escape}</span>
+						{/if}
+						{if $currentContext->getData('onlineIssn')}
+							<span class="hidden md:inline whitespace-nowrap text-paper/75">eISSN {$currentContext->getData('onlineIssn')|escape}</span>
+						{/if}
+					{/if}
+				</div>
+
+				<div class="flex min-w-0 flex-wrap items-center gap-4 sm:gap-5">
+					{if $currentContext}
+						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="information" op="authors"}" class="hidden xl:inline whitespace-nowrap text-paper/80 hover:text-paper transition-colors">
+							{translate key="navigation.infoForAuthors"}
+						</a>
+						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="information" op="readers"}" class="hidden xl:inline whitespace-nowrap text-paper/80 hover:text-paper transition-colors">
+							{translate key="navigation.infoForReaders"}
+						</a>
+						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="information" op="librarians"}" class="hidden xl:inline whitespace-nowrap text-paper/80 hover:text-paper transition-colors">
+							{translate key="navigation.infoForLibrarians"}
+						</a>
+					{/if}
+					<div id="navigationUserWrapper">
+						{load_menu name="user" id="navigationUser" ulClass="editorial-util-user-nav" liClass="profile"}
+					</div>
+				</div>
+			</div>
+		</div>
+
+		{* Sticky Glassmorphic Masthead *}
+		<header class="editorial-masthead sticky top-0 z-40 border-b border-rule bg-paper/92 backdrop-blur-md" id="headerNavigationContainer" role="banner">
+			<div class="editorial-header-wrap grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 py-2.5 sm:gap-4 sm:py-3.5 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
+
+				{* Left: Brand / Logo Lockup *}
+				<div class="flex min-w-0 items-center">
+					{if !$requestedPage || $requestedPage === 'index'}
+						<h1 class="pkp_screen_reader">
+							{if $currentContext}
+								{$displayPageHeaderTitle|escape}
+							{else}
+								{$siteTitle|escape}
+							{/if}
+						</h1>
+					{/if}
+					{capture assign="homeUrl"}
+						{url page="index" router=PKP\core\PKPApplication::ROUTE_PAGE}
+					{/capture}
+					{capture assign="brandTitle"}
+						{if $currentContext}
+							{$currentContext->getLocalizedAcronym()|default:$currentContext->getLocalizedName()|escape}
+						{elseif $displayPageHeaderTitle}
+							{$displayPageHeaderTitle|escape}
+						{else}
+							{$siteTitle|default:$applicationName|escape}
+						{/if}
+					{/capture}
+					{assign var="brandTitle" value=$brandTitle|trim}
+
+					<a href="{$homeUrl}" class="group flex min-w-0 items-center gap-3.5" data-editorial-home-link>
+						{if $displayPageHeaderLogo}
+							<img class="h-10 w-auto max-w-[200px] shrink-0 object-contain" src="{$publicFilesDir}/{$displayPageHeaderLogo.uploadName|escape:"url"}" width="{$displayPageHeaderLogo.width|escape}" height="{$displayPageHeaderLogo.height|escape}" alt="{$displayPageHeaderLogo.altText|default:$brandTitle|escape}" />
+						{else}
+							<div class="editorial-mono-mark shrink-0" aria-hidden="true">
+								{$brandTitle|substr:0:1|upper|escape}
+							</div>
+							<div class="min-w-0 leading-tight">
+								<div class="font-serif text-lg font-medium tracking-tight text-ink truncate max-w-[240px] group-hover:text-accent-deep transition-colors">
+									{$brandTitle}
+								</div>
+								{if $currentContext && $currentContext->getLocalizedAcronym()}
+									<div class="hidden sm:block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3 truncate max-w-[240px] mt-0.5">
+										{$currentContext->getLocalizedName()|escape}
+									</div>
+								{/if}
+							</div>
+						{/if}
+					</a>
+				</div>
+
+				{* Center: Desktop Primary Navigation *}
+				<nav class="hidden lg:flex items-center justify-center min-w-0" aria-label="{translate|escape key="common.navigation.site"}">
+					<a id="siteNav"></a>
+					{load_menu name="primary" id="navigationPrimary" ulClass="editorial-nav-list"}
+				</nav>
+
+				{* Right: Masthead Actions (Search, Color Mode, Mobile Menu, Submit CTA) *}
+				<div class="mast-actions flex shrink-0 items-center gap-2 sm:gap-2.5">
+					<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="search"}" data-editorial-search-trigger class="editorial-icon-btn" aria-label="{translate|escape key="common.search"}" title="{translate|escape key="common.search"} (Ctrl+K)">
+						<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/>
+							<path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+						</svg>
+					</a>
+
+					<button
+						type="button"
+						data-editorial-theme-toggle
+						class="editorial-icon-btn"
+						aria-pressed="false"
+						aria-label="{translate|escape key="plugins.themes.editorial.switchToDark"}"
+						title="{translate|escape key="plugins.themes.editorial.switchToDark"}"
+						data-dark-label="{translate|escape key="plugins.themes.editorial.switchToDark"}"
+						data-light-label="{translate|escape key="plugins.themes.editorial.switchToLight"}"
+					>
+						<svg data-theme-icon="moon" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<path d="M13.2 9.8A5.5 5.5 0 0 1 6.2 2.8a5.5 5.5 0 1 0 7 7Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+						</svg>
+						<svg data-theme-icon="sun" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<circle cx="8" cy="8" r="3" stroke="currentColor" stroke-width="1.4"/>
+							<path d="M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+						</svg>
+					</button>
+
+					<button type="button" data-editorial-menu-toggle aria-expanded="false" aria-controls="editorialMobileMenu" aria-label="{translate|escape key="plugins.themes.editorial.menuToggle"}" class="editorial-icon-btn lg:hidden">
+						<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.4"/>
+						</svg>
+					</button>
+
+					{if $currentContext}
+						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="submissions"}" class="hidden lg:inline-flex items-center gap-2 bg-ink px-[18px] py-2.5 text-[13px] font-medium tracking-[0.01em] text-paper hover:bg-accent-deep transition-colors whitespace-nowrap">
+							<span>{translate key="plugins.themes.editorial.submit"}</span>
+							<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+								<path d="M2 8h12M9 3l5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+							</svg>
+						</a>
+					{/if}
+				</div>
+			</div>
+		</header>
+
+		{* Full-Screen Mobile Navigation Drawer *}
+		<div id="editorialMobileMenu" data-editorial-mobile-nav class="fixed inset-0 z-70 hidden overflow-y-auto bg-paper p-4 sm:p-6 lg:hidden" role="dialog" aria-modal="true" aria-label="{translate|escape key="common.navigation.site"}">
+			<div class="mx-auto flex max-w-lg flex-col gap-4 pb-8 sm:gap-6 sm:pb-10">
+				<div class="flex items-center justify-between border-b border-rule pb-4">
+					<a href="{$homeUrl}" class="flex min-w-0 items-center gap-3">
+						{if $displayPageHeaderLogo}
+							<img class="h-8 w-auto max-w-[160px] shrink-0 object-contain" src="{$publicFilesDir}/{$displayPageHeaderLogo.uploadName|escape:"url"}" width="{$displayPageHeaderLogo.width|escape}" height="{$displayPageHeaderLogo.height|escape}" alt="{$displayPageHeaderLogo.altText|default:$brandTitle|escape}" />
+						{else}
+							<span class="font-mono text-xs uppercase tracking-[0.14em] text-ink-3 truncate">
+								{$brandTitle}
+							</span>
+						{/if}
+					</a>
+					<button type="button" data-editorial-menu-close aria-label="{translate|escape key="plugins.themes.editorial.close"}" class="editorial-icon-btn">
+						<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+							<path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+						</svg>
+					</button>
+				</div>
+
+				<nav aria-label="{translate|escape key="common.navigation.site"}">
+					{load_menu name="primary" id="navigationPrimaryMobile" ulClass="editorial-mobile-primary-nav"}
+				</nav>
+
+				<div class="border-t border-rule pt-5 space-y-4">
+					{load_menu name="user" id="navigationUserMobile" ulClass="editorial-mobile-user-nav" liClass="profile"}
+
+					{if $currentContext}
+						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="submissions"}" class="flex w-full items-center justify-between bg-ink px-5 py-3.5 text-[15px] font-medium text-paper hover:bg-accent-deep transition-colors">
+							<span>{translate key="plugins.themes.editorial.submitManuscript"}</span>
+							<svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+								<path d="M2 8h12M9 3l5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+							</svg>
+						</a>
+					{/if}
+				</div>
+			</div>
+		</div>
+
+		{* Search Overlay Modal (Ctrl/Cmd+K or / or header search icon) *}
+		{capture name="headerSearchUrl"}{url router=PKP\core\PKPApplication::ROUTE_PAGE page="search" escape=false}{/capture}
+		{assign var=headerSearchParams value=[]}
+		{$smarty.capture.headerSearchUrl|parse_url:$smarty.const.PHP_URL_QUERY|default:""|parse_str:$headerSearchParams}
+		<div data-editorial-search-overlay class="editorial-search-overlay hidden" role="dialog" aria-modal="true" aria-label="{translate|escape key="common.search"}">
+			<div class="editorial-search-box">
+				<form method="get" action="{$smarty.capture.headerSearchUrl|strtok:"?"|escape}" class="editorial-search-input-row">
+					{foreach from=$headerSearchParams key=paramKey item=paramValue}
+						<input type="hidden" name="{$paramKey|escape}" value="{$paramValue|escape}"/>
+					{/foreach}
+					<svg width="18" height="18" viewBox="0 0 16 16" fill="none" class="shrink-0 text-ink-3" aria-hidden="true">
+						<circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/>
+						<path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+					</svg>
+					<label for="editorialOverlaySearchInput" class="pkp_screen_reader">{translate key="search.searchFor"}</label>
+					<input id="editorialOverlaySearchInput" data-editorial-search-input type="search" name="query" placeholder="{translate|escape key="plugins.themes.editorial.searchPlaceholder"}" autocomplete="off" />
+					<button type="button" data-editorial-search-close class="editorial-search-esc">ESC</button>
+				</form>
+				<div class="editorial-search-footer">
+					<span class="hidden sm:inline">Enter &crarr;</span>
+					<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="search"}" class="text-accent-deep hover:underline underline-offset-4">
+						{translate key="plugins.themes.editorial.advancedSearch"} &rarr;
+					</a>
+				</div>
+			</div>
+		</div>
+
+		{if $isFullWidth}
+			{assign var=hasSidebar value=0}
+		{/if}
+		<div class="pkp_structure_content flex-1{if $hasSidebar} has_sidebar{/if}{if $isFullWidth} is-full-width w-full{/if}">
+			<div class="pkp_structure_main" role="main">
+				<a id="pkp_content_main"></a>

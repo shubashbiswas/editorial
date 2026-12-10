@@ -1,0 +1,298 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09T23:25:00+06:00\n"
+"PO-Revision-Date: 2026-12-09T23:25:00+06:00\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: en\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=n != 1;\n"
+
+msgid "plugins.themes.editorial.name"
+msgstr "Editorial Tailwind Theme"
+
+msgid "plugins.themes.editorial.description"
+msgstr "A modern Tailwind v4 editorial journal theme featuring an asymmetric hero, indexing marquee, split issue layout, and configurable per-journal palettes."
+
+msgid "plugins.themes.editorial.option.palette.label"
+msgstr "Color Palette"
+
+msgid "plugins.themes.editorial.option.palette.description"
+msgstr "Select the accent palette used for links, buttons, and callout panels."
+
+msgid "plugins.themes.editorial.option.palette.navy"
+msgstr "Editorial Navy (Default)"
+
+msgid "plugins.themes.editorial.option.palette.emerald"
+msgstr "Academic Emerald"
+
+msgid "plugins.themes.editorial.option.palette.oxblood"
+msgstr "Scholarly Oxblood"
+
+msgid "plugins.themes.editorial.option.palette.ink"
+msgstr "Monochrome Ink"
+
+msgid "plugins.themes.editorial.option.heroHeadline.label"
+msgstr "Hero Headline (Optional)"
+
+msgid "plugins.themes.editorial.option.heroHeadline.description"
+msgstr "Custom headline shown in the homepage hero section. Leave blank to display the journal name."
+
+msgid "plugins.themes.editorial.option.showStatsStrip.label"
+msgstr "Editorial Highlights Strip"
+
+msgid "plugins.themes.editorial.option.showStatsStrip.option"
+msgstr "Show the 4-column summary strip below the hero on the journal homepage."
+
+msgid "plugins.themes.editorial.option.indexingList.label"
+msgstr "Indexing & Preservation Services"
+
+msgid "plugins.themes.editorial.option.indexingList.description"
+msgstr "Comma-separated list of indexers and preservation networks shown in the strip below the hero."
+
+msgid "plugins.themes.editorial.openAccess"
+msgstr "Open Access"
+
+msgid "plugins.themes.editorial.peerReviewed"
+msgstr "Peer Reviewed"
+
+msgid "plugins.themes.editorial.nowPublishing"
+msgstr "Now Publishing"
+
+msgid "plugins.themes.editorial.indexedPreserved"
+msgstr "Indexed & Preserved"
+
+msgid "plugins.themes.editorial.forAuthors"
+msgstr "For Authors"
+
+msgid "plugins.themes.editorial.forAuthorsDesc"
+msgstr "Submit original research, reviews, and scholarly contributions through our online editorial workflow."
+
+msgid "plugins.themes.editorial.forReviewers"
+msgstr "For Reviewers"
+
+msgid "plugins.themes.editorial.forReviewersDesc"
+msgstr "Support rigorous double-blind peer review by joining our editorial and reviewer community."
+
+msgid "plugins.themes.editorial.submitManuscript"
+msgstr "Submit a Manuscript"
+
+msgid "plugins.themes.editorial.browseCurrentIssue"
+msgstr "Browse Current Issue"
+
+msgid "plugins.themes.editorial.joinReviewers"
+msgstr "Join as Reviewer"
+
+msgid "plugins.themes.editorial.editorialBoard"
+msgstr "Editorial Masthead"
+
+msgid "plugins.themes.editorial.papersCount"
+msgid_plural "plugins.themes.editorial.papersCountPlural"
+msgstr[0] "{$total} paper"
+msgstr[1] "{$total} papers"
+
+msgid "plugins.themes.editorial.menuToggle"
+msgstr "Toggle Navigation"
+
+msgid "plugins.themes.editorial.articleMetadata"
+msgstr "Publication Details"
+
+msgid "plugins.themes.editorial.pastIssues"
+msgstr "Journal Archive"
+
+msgid "plugins.themes.editorial.viewIssue"
+msgstr "View Issue"
+
+msgid "plugins.themes.editorial.searchArchive"
+msgstr "Search Archive"
+
+msgid "plugins.themes.editorial.submissionPortal"
+msgstr "Submission Portal"
+
+msgid "plugins.themes.editorial.onThisPage"
+msgstr "On This Page"
+
+msgid "plugins.themes.editorial.submit"
+msgstr "Submit"
+
+msgid "plugins.themes.editorial.searchPlaceholder"
+msgstr "Search articles, authors, topics..."
+
+msgid "plugins.themes.editorial.advancedSearch"
+msgstr "Advanced search"
+
+msgid "plugins.themes.editorial.close"
+msgstr "Close"
+
+msgid "plugins.themes.editorial.searchResultsFound"
+msgid_plural "plugins.themes.editorial.searchResultsFoundPlural"
+msgstr[0] "Found {$total} item."
+msgstr[1] "Found {$total} items."
+
+msgid "plugins.themes.editorial.nowReading"
+msgstr "Now reading"
+
+msgid "plugins.themes.editorial.publishedIssues"
+msgstr "Published Issues"
+
+msgid "plugins.themes.editorial.publishedArticles"
+msgstr "Published Articles"
+
+msgid "plugins.themes.editorial.articleActions"
+msgstr "Article Actions"
+
+msgid "plugins.themes.editorial.inThisArticle"
+msgstr "In This Article"
+
+msgid "plugins.themes.editorial.citeArticle"
+msgstr "Cite Article"
+
+msgid "plugins.themes.editorial.shareArticle"
+msgstr "Share Link"
+
+msgid "plugins.themes.editorial.linkCopied"
+msgstr "Link copied"
+
+msgid "plugins.themes.editorial.viewGrid"
+msgstr "Grid"
+
+msgid "plugins.themes.editorial.viewList"
+msgstr "List"
+
+msgid "plugins.themes.editorial.allYears"
+msgstr "All years"
+
+msgid "plugins.themes.editorial.issuesCount"
+msgid_plural "plugins.themes.editorial.issuesCountPlural"
+msgstr[0] "{$total} issue"
+msgstr[1] "{$total} issues"
+
+msgid "plugins.themes.editorial.searchSubtitle"
+msgstr "Search across published articles, issues, authors, and keywords in the journal archive."
+
+msgid "plugins.themes.editorial.authorRoleFeature1"
+msgstr "Double-blind peer review with structured editorial feedback"
+
+msgid "plugins.themes.editorial.authorRoleFeature2"
+msgstr "Immediate open-access publication with persistent identifiers"
+
+msgid "plugins.themes.editorial.authorRoleFeature3"
+msgstr "Indexed and archived for long-term scholarly preservation"
+
+msgid "plugins.themes.editorial.reviewerRoleFeature1"
+msgstr "Support rigorous evaluation across scholarly disciplines"
+
+msgid "plugins.themes.editorial.reviewerRoleFeature2"
+msgstr "Contribute to transparent, constructive peer review"
+
+msgid "plugins.themes.editorial.reviewerRoleFeature3"
+msgstr "Engage with our global editorial board and reviewer roster"
+
+msgid "plugins.themes.editorial.directChannels"
+msgstr "Direct Channels"
+
+msgid "plugins.themes.editorial.mailingAddress"
+msgstr "Mailing Address"
+
+msgid "plugins.themes.editorial.editorialOffice"
+msgstr "Editorial Office"
+
+msgid "plugins.themes.editorial.quickLinks"
+msgstr "Quick Links"
+
+msgid "plugins.themes.editorial.memberAccess"
+msgstr "Member Access"
+
+msgid "plugins.themes.editorial.createAccount"
+msgstr "Create Account"
+
+msgid "plugins.themes.editorial.footerJournal"
+msgstr "Journal"
+
+msgid "plugins.themes.editorial.footerPublish"
+msgstr "Publish"
+
+msgid "plugins.themes.editorial.footerAccess"
+msgstr "Access"
+
+msgid "plugins.themes.editorial.footerLegal"
+msgstr "Legal"
+
+msgid "plugins.themes.editorial.builtOnOjs"
+msgstr "Built on Open Journal Systems"
+
+msgid "plugins.themes.editorial.showPassword"
+msgstr "Show password"
+
+msgid "plugins.themes.editorial.hidePassword"
+msgstr "Hide password"
+
+msgid "plugins.themes.editorial.newAccountPrompt"
+msgstr "New to this journal?"
+
+msgid "plugins.themes.editorial.alreadyRegistered"
+msgstr "Already have an account?"
+
+msgid "plugins.themes.editorial.option.displayStats.label"
+msgstr "Usage Statistics Chart"
+
+msgid "plugins.themes.editorial.option.displayStats.description"
+msgstr "Display monthly galley download statistics chart on published article pages."
+
+msgid "plugins.themes.editorial.option.displayStats.none"
+msgstr "Do not display"
+
+msgid "plugins.themes.editorial.option.displayStats.bar"
+msgstr "Display as bar chart"
+
+msgid "plugins.themes.editorial.option.displayStats.line"
+msgstr "Display as line chart"
+
+msgid "plugins.themes.editorial.displayStats.downloads"
+msgstr "Downloads"
+
+msgid "plugins.themes.editorial.displayStats.noStats"
+msgstr "Download statistics are not yet available."
+
+msgid "plugins.themes.editorial.option.colorMode.label"
+msgstr "Surface Color Mode"
+
+msgid "plugins.themes.editorial.option.colorMode.description"
+msgstr "Choose the default surface contrast theme or follow reader system preference."
+
+msgid "plugins.themes.editorial.option.colorMode.light"
+msgstr "Editorial Paper (Light, Default)"
+
+msgid "plugins.themes.editorial.option.colorMode.auto"
+msgstr "Follow System Preference (Auto)"
+
+msgid "plugins.themes.editorial.option.colorMode.dark"
+msgstr "Editorial Slate (Dark)"
+
+msgid "plugins.themes.editorial.copyCitation"
+msgstr "Copy citation"
+
+msgid "plugins.themes.editorial.copied"
+msgstr "Copied"
+
+msgid "plugins.themes.editorial.clearFilters"
+msgstr "Clear filters"
+
+msgid "plugins.themes.editorial.backToTop"
+msgstr "Back to top"
+
+msgid "plugins.themes.editorial.prevSlide"
+msgstr "Previous highlight"
+
+msgid "plugins.themes.editorial.nextSlide"
+msgstr "Next highlight"
+
+msgid "plugins.themes.editorial.switchToDark"
+msgstr "Switch to dark mode"
+
+msgid "plugins.themes.editorial.switchToLight"
+msgstr "Switch to light mode"
