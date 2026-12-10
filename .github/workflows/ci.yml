@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Rebuild CSS bundle
+        run: npm run build
+
+      - name: Verify committed CSS bundle is up to date
+        run: git diff --exit-code styles/dist/output.css
+
+      - name: Validate JS syntax
+        run: node --check js/main.js
+
+      - name: Setup PHP & validate syntax
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: none
+        env:
+          fail-fast: true
+
+      - name: Lint PHP and XML metadata
+        run: |
+          php -l EditorialThemePlugin.php
+          php -l index.php
+          php -r 'libxml_use_internal_errors(true); if (!simplexml_load_file("version.xml") || !simplexml_load_file("settings.xml")) { fwrite(STDERR, "Invalid XML\n"); exit(1); }'

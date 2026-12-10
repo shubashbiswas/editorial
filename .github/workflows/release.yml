@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag name to package and release (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          tools: none
+
+      - name: Install dependencies & build CSS
+        run: |
+          npm ci
+          npm run build
+
+      - name: Run syntax checks
+        run: |
+          node --check js/main.js
+          php -l EditorialThemePlugin.php
+          php -l index.php
+          php -r 'libxml_use_internal_errors(true); if (!simplexml_load_file("version.xml") || !simplexml_load_file("settings.xml")) { fwrite(STDERR, "Invalid XML\n"); exit(1); }'
+
+      - name: Package OJS-installable archive
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          ARCHIVE="editorial-${TAG}.tar.gz"
+          mkdir -p "dist/editorial"
+          cp -R EditorialThemePlugin.php index.php version.xml settings.xml README.md LICENSE CHANGELOG.md js locale templates "dist/editorial/"
+          mkdir -p "dist/editorial/styles/dist"
+          cp styles/dist/output.css "dist/editorial/styles/dist/output.css"
+          tar -czf "dist/${ARCHIVE}" -C dist editorial
+          echo "TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "ARCHIVE=${ARCHIVE}" >> "$GITHUB_ENV"
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "### Installing in OJS 3.5+"
+            echo "1. Download \`${ARCHIVE}\` below (packaged with a top-level \`editorial/\` directory and prebuilt \`styles/dist/output.css\`)."
+            echo "2. In your OJS Dashboard, open **Website Settings → Plugins → Upload A New Plugin** and upload \`${ARCHIVE}\`."
+            echo "3. Enable **Editorial Tailwind Theme** under Installed Plugins, then activate it under **Website Settings → Appearance → Theme**."
+          } > dist/release-notes.md
+          gh release create "${TAG}" "dist/${ARCHIVE}" \
+            --title "Editorial Tailwind Theme ${TAG}" \
+            --notes-file dist/release-notes.md \
+            --generate-notes

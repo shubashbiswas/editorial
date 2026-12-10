@@ -2,6 +2,11 @@
   "name": "ojs-editorial-theme",
   "version": "1.0.0",
   "private": true,
+  "license": "GPL-3.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shubashbiswas/editorial.git"
+  },
   "description": "Tailwind v4 editorial theme for Open Journal Systems 3.5",
   "scripts": {
     "dev": "tailwindcss -i ./styles/input.css -o ./styles/dist/output.css --watch",
