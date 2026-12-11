@@ -13,13 +13,30 @@
 namespace APP\plugins\themes\editorial;
 
 use APP\core\Application;
+use APP\core\Request;
 use APP\facades\Repo;
+use APP\issue\Issue;
+use APP\journal\Journal;
+use APP\journal\JournalDAO;
+use APP\publication\Publication;
+use APP\submission\Collector as SubmissionCollector;
+use APP\submission\Submission;
 use APP\template\TemplateManager;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use PKP\config\Config;
+use PKP\context\Context;
+use PKP\core\PKPApplication;
 use PKP\core\PKPSessionGuard;
+use PKP\db\DAORegistry;
+use PKP\decision\Collector as DecisionCollector;
+use PKP\decision\Decision;
+use PKP\facades\Locale;
+use PKP\i18n\LocaleConversion;
 use PKP\plugins\Hook;
+use PKP\plugins\PluginRegistry;
 use PKP\submission\PKPSubmission;
+use PKP\submission\reviewAssignment\ReviewAssignment;
 
 class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
 {
@@ -88,7 +105,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         $this->addOption('indexingList', 'FieldText', [
             'label' => __('plugins.themes.editorial.option.indexingList.label'),
             'description' => __('plugins.themes.editorial.option.indexingList.description'),
-            'default' => 'Google Scholar, CLOCKSS, LOCKSS, PKP PLN, OAI-PMH, Crossref',
+            'default' => 'Google Scholar, Crossref, DOAJ, Scopus, OAI-PMH',
         ]);
 
         $this->addOption('displayStats', 'FieldOptions', [
@@ -133,6 +150,52 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'default' => 'light',
         ]);
 
+        $this->addOption('showPolicySummary', 'FieldOptions', [
+            'label' => __('plugins.themes.editorial.option.showPolicySummary.label'),
+            'options' => [
+                [
+                    'value' => true,
+                    'label' => __('plugins.themes.editorial.option.showPolicySummary.option'),
+                ],
+            ],
+            'default' => true,
+        ]);
+
+        $this->addOption('ethicsStatement', 'FieldTextarea', [
+            'label' => __('plugins.themes.editorial.option.ethicsStatement.label'),
+            'description' => __('plugins.themes.editorial.option.ethicsStatement.description'),
+            'size' => 'large',
+            'default' => '',
+        ]);
+
+        $this->addOption('apcStatement', 'FieldText', [
+            'label' => __('plugins.themes.editorial.option.apcStatement.label'),
+            'description' => __('plugins.themes.editorial.option.apcStatement.description'),
+            'default' => '',
+        ]);
+
+        $this->addOption('showArticleTimeline', 'FieldOptions', [
+            'label' => __('plugins.themes.editorial.option.showArticleTimeline.label'),
+            'options' => [
+                [
+                    'value' => true,
+                    'label' => __('plugins.themes.editorial.option.showArticleTimeline.option'),
+                ],
+            ],
+            'default' => true,
+        ]);
+
+        $this->addOption('showEditorialMetrics', 'FieldOptions', [
+            'label' => __('plugins.themes.editorial.option.showEditorialMetrics.label'),
+            'options' => [
+                [
+                    'value' => true,
+                    'label' => __('plugins.themes.editorial.option.showEditorialMetrics.option'),
+                ],
+            ],
+            'default' => false,
+        ]);
+
         // Load Google Fonts non-blockingly via <link> rather than CSS @import
         $this->addStyle(
             'editorial-fonts',
@@ -159,18 +222,18 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         // Register navigation menu areas
         $this->addMenuArea(['primary', 'user']);
 
-        // Expose normalized theme variables to Smarty templates
+        // Expose normalized theme variables and SEO/schema metadata to Smarty templates
         Hook::add('TemplateManager::display', $this->assignThemeTemplateData(...));
     }
 
     /**
-     * Pass theme option data cleanly into Smarty templates before rendering.
+     * Pass theme option data, compliance summaries, and SEO/schema headers to Smarty templates.
      */
     public function assignThemeTemplateData(string $hookName, array $args): bool
     {
         /** @var TemplateManager $templateMgr */
         $templateMgr = $args[0];
-        $template = $args[1] ?? '';
+        $template = (string) ($args[1] ?? '');
 
         $palette = $this->getOption('palette');
         if (!in_array($palette, self::VALID_PALETTES, true)) {
@@ -182,54 +245,1605 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             $colorMode = 'light';
         }
 
-        $indexingRaw = (string) ($this->getOption('indexingList') ?: 'Google Scholar, CLOCKSS, LOCKSS, PKP PLN, OAI-PMH, Crossref');
-        $indexingItems = array_values(array_filter(array_map('trim', explode(',', $indexingRaw))));
+        $request = Application::get()->getRequest();
+        $context = $request->getContext();
+        $contextId = $context ? (int) $context->getId() : PKPApplication::SITE_CONTEXT_ID;
+
+        $hasPfl = $this->isGenericPluginEnabled('pflplugin', $contextId);
+        $hasCredit = $this->isGenericPluginEnabled('creditplugin', $contextId);
+        $hasCsl = $this->isGenericPluginEnabled('citationstylelanguageplugin', $contextId);
+        $hasGoogleScholar = $this->isGenericPluginEnabled('googlescholarplugin', $contextId);
+        $hasPln = $this->isGenericPluginEnabled('plnplugin', $contextId);
+
+        $indexingItems = $this->parseIndexingItems($request, $context, $hasPln);
+        $countries = $this->getCountryMap();
 
         $data = [
             'editorialPalette' => $palette,
             'editorialColorMode' => $colorMode,
             'editorialHeroHeadline' => trim((string) $this->getOption('heroHeadline')),
             'editorialShowStatsStrip' => (bool) $this->getOption('showStatsStrip'),
+            'editorialShowPolicySummary' => $this->getOption('showPolicySummary') !== false,
+            'editorialShowArticleTimeline' => $this->getOption('showArticleTimeline') !== false,
             'editorialIndexingItems' => $indexingItems,
+            'editorialCountries' => $countries,
+            'editorialHasPfl' => $hasPfl,
+            'editorialHasCredit' => $hasCredit,
+            'editorialHasCsl' => $hasCsl,
+            'editorialHasGoogleScholar' => $hasGoogleScholar,
+            'editorialHasPln' => $hasPln,
         ];
 
-        if ($template === 'frontend/pages/indexJournal.tpl') {
-            $context = Application::get()->getRequest()->getContext();
-            if ($context) {
-                $contextId = (int) $context->getId();
-                try {
-                    $stats = Cache::remember("editorial_theme_stats_{$contextId}", 300, static function () use ($contextId): array {
-                        return [
-                            'issues' => Repo::issue()->getCollector()
-                                ->filterByContextIds([$contextId])
-                                ->filterByPublished(true)
-                                ->getCount(),
-                            'articles' => Repo::submission()->getCollector()
-                                ->filterByContextIds([$contextId])
-                                ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
-                                ->getCount(),
-                        ];
-                    });
-                } catch (\Throwable) {
-                    $stats = [
-                        'issues' => Repo::issue()->getCollector()
-                            ->filterByContextIds([$contextId])
-                            ->filterByPublished(true)
-                            ->getCount(),
-                        'articles' => Repo::submission()->getCollector()
-                            ->filterByContextIds([$contextId])
-                            ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
-                            ->getCount(),
-                    ];
-                }
+        if ($context) {
+            $policyData = $this->buildJournalComplianceData($request, $context, $countries, $hasPln);
+            $data['editorialPolicy'] = $policyData;
+            $data['editorialAccessLabel'] = $policyData['accessBadgeLabel'];
+            $data['editorialReviewLabel'] = $policyData['reviewBadgeLabel'];
+
+            if ($template === 'frontend/pages/indexJournal.tpl') {
+                $stats = $this->rememberCached("editorial_theme_stats_{$contextId}", 300, fn (): array => $this->computeJournalStats($contextId));
                 $data['editorialTotalIssues'] = $stats['issues'];
                 $data['editorialTotalArticles'] = $stats['articles'];
+            } elseif ($template === 'frontend/pages/about.tpl' && (bool) $this->getOption('showEditorialMetrics') && !$hasPfl) {
+                $data['editorialJournalMetrics'] = $this->rememberCached(
+                    "editorial_theme_metrics_{$contextId}",
+                    300,
+                    fn (): array => $this->computeEditorialMetrics($contextId)
+                );
+            } elseif ($template === 'frontend/pages/article.tpl') {
+                $article = $templateMgr->getTemplateVars('article');
+                $publication = $templateMgr->getTemplateVars('publication');
+                $issue = $templateMgr->getTemplateVars('issue');
+                if ($article instanceof Submission && $publication instanceof Publication) {
+                    $articleData = $this->buildArticleTemplateData(
+                        $request,
+                        $context,
+                        $article,
+                        $publication,
+                        $issue instanceof Issue ? $issue : null,
+                        $countries
+                    );
+                    $data = array_merge($data, $articleData);
+                }
+            }
+        } else {
+            $locale = Locale::getLocale();
+            $siteData = $this->rememberCached("editorial_theme_site_data_v2_{$locale}", 300, $this->computeSiteData(...));
+            $data['editorialSiteNavJournals'] = $siteData['navJournals'];
+            $data['editorialAccessLabel'] = __('plugins.themes.editorial.openAccess');
+            $data['editorialReviewLabel'] = __('plugins.themes.editorial.peerReviewed');
+            $site = $request->getSite();
+            if ($site) {
+                $data['editorialSiteContactName'] = trim((string) $site->getLocalizedData('contactName'));
+                $data['editorialSiteContactEmail'] = trim((string) $site->getLocalizedData('contactEmail'));
+            }
+            if ($template === 'frontend/pages/indexSite.tpl') {
+                $data['editorialSiteJournalCount'] = $siteData['journalCount'];
+                $data['editorialSiteTotalIssues'] = $siteData['totalIssues'];
+                $data['editorialSiteTotalArticles'] = $siteData['totalArticles'];
+                $data['editorialSiteJournals'] = $siteData['journalsMeta'];
+                $data['editorialSiteLatestArticles'] = $siteData['latestArticles'];
             }
         }
 
         $templateMgr->assign($data);
 
+        if ($this->isFrontendPageTemplate($template)) {
+            $this->applyPageSeoAndSchema($templateMgr, $template, $request, $context, $data);
+        }
+
         return false;
+    }
+
+    /**
+     * Determine whether the displayed template represents a full reader-facing frontend page.
+     */
+    private function isFrontendPageTemplate(string $template): bool
+    {
+        if ($template === '' || str_contains($template, 'display.tpl')) {
+            return false;
+        }
+        return str_starts_with($template, 'frontend/pages/')
+            || str_contains($template, 'staticPages')
+            || str_ends_with($template, ':content.tpl')
+            || str_ends_with($template, '/content.tpl');
+    }
+
+    /**
+     * Check whether a generic plugin is enabled for the active context.
+     */
+    private function isGenericPluginEnabled(string $pluginClassOrName, ?int $contextId = null): bool
+    {
+        try {
+            $plugins = PluginRegistry::loadCategory('generic', true, $contextId);
+            $needle = strtolower($pluginClassOrName);
+            foreach ($plugins as $key => $plugin) {
+                if (!$plugin || !$plugin->getEnabled($contextId)) {
+                    continue;
+                }
+                if (
+                    strtolower((string) $key) === $needle
+                    || strtolower((string) $plugin->getName()) === $needle
+                    || str_ends_with(strtolower($plugin::class), '\\' . $needle)
+                ) {
+                    return true;
+                }
+            }
+        } catch (\Throwable) {
+            return false;
+        }
+        return false;
+    }
+
+    /**
+     * Parse indexingList ("Label | URL, Label2") and append detected OJS preservation & OAI endpoints.
+     *
+     * @return array<int, array{label: string, url: ?string}>
+     */
+    private function parseIndexingItems(Request $request, ?Context $context, bool $hasPln): array
+    {
+        $raw = (string) ($this->getOption('indexingList') ?: 'Google Scholar, Crossref, DOAJ, Scopus, OAI-PMH');
+        $items = [];
+        $seenLabels = [];
+
+        foreach (explode(',', $raw) as $part) {
+            $part = trim($part);
+            if ($part === '') {
+                continue;
+            }
+            $label = $part;
+            $url = null;
+            if (str_contains($part, '|')) {
+                [$rawLabel, $rawUrl] = array_pad(explode('|', $part, 2), 2, '');
+                $label = trim($rawLabel);
+                $url = $this->sanitizeHttpUrl($rawUrl);
+            }
+            if ($label === '') {
+                continue;
+            }
+            $key = strtolower($label);
+            if (isset($seenLabels[$key])) {
+                continue;
+            }
+            $seenLabels[$key] = true;
+            $items[] = ['label' => $label, 'url' => $url];
+        }
+
+        if ($context instanceof Context) {
+            $dispatcher = $request->getDispatcher();
+            $autoEntries = [];
+
+            if ($context->getData('enableLockss')) {
+                $autoEntries[] = [
+                    'label' => 'LOCKSS',
+                    'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'gateway', 'lockss'),
+                ];
+            }
+            if ($context->getData('enableClockss')) {
+                $autoEntries[] = [
+                    'label' => 'CLOCKSS',
+                    'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'gateway', 'clockss'),
+                ];
+            }
+            if ($hasPln) {
+                $autoEntries[] = [
+                    'label' => 'PKP PN',
+                    'url' => 'https://pkp.sfu.ca/pkp-pn/',
+                ];
+            }
+            if ($context->getData('enableOai')) {
+                $autoEntries[] = [
+                    'label' => 'OAI-PMH',
+                    'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'oai'),
+                ];
+            }
+
+            foreach ($autoEntries as $entry) {
+                $key = strtolower($entry['label']);
+                if (isset($seenLabels[$key])) {
+                    // Upgrade unlinked manual entry with the real endpoint URL
+                    foreach ($items as &$existing) {
+                        if (strtolower($existing['label']) === $key && empty($existing['url']) && !empty($entry['url'])) {
+                            $existing['url'] = $entry['url'];
+                        }
+                    }
+                    unset($existing);
+                    continue;
+                }
+                $seenLabels[$key] = true;
+                $items[] = $entry;
+            }
+        }
+
+        return $items;
+    }
+
+    /**
+     * Build structured DOAJ / Scopus / COPE journal compliance data from OJS settings & theme options.
+     */
+    private function buildJournalComplianceData(Request $request, Context $context, array $countries, bool $hasPln): array
+    {
+        $dispatcher = $request->getDispatcher();
+        $publishingMode = (int) ($context->getData('publishingMode') ?? Journal::PUBLISHING_MODE_OPEN);
+        $delayedMonths = (int) ($context->getData('delayedOpenAccessDuration') ?? 0);
+
+        $isOpenAccess = $publishingMode === Journal::PUBLISHING_MODE_OPEN;
+        $isDelayedOa = $publishingMode === Journal::PUBLISHING_MODE_SUBSCRIPTION && $delayedMonths > 0;
+        if ($isOpenAccess) {
+            $accessBadge = __('plugins.themes.editorial.openAccess');
+            $accessSummary = __('plugins.themes.editorial.policy.access.immediateOa');
+        } elseif ($isDelayedOa) {
+            $accessBadge = __('plugins.themes.editorial.delayedOpenAccess');
+            $accessSummary = __('plugins.themes.editorial.policy.access.delayedOa', ['months' => $delayedMonths]);
+        } elseif ($publishingMode === Journal::PUBLISHING_MODE_SUBSCRIPTION) {
+            $accessBadge = __('plugins.themes.editorial.subscriptionAccess');
+            $accessSummary = __('plugins.themes.editorial.policy.access.subscription');
+        } else {
+            $accessBadge = __('plugins.themes.editorial.onlineArchive');
+            $accessSummary = __('plugins.themes.editorial.policy.access.archive');
+        }
+
+        $reviewMode = (int) ($context->getData('defaultReviewMode') ?? ReviewAssignment::SUBMISSION_REVIEW_METHOD_DOUBLEANONYMOUS);
+        $reviewBadge = match ($reviewMode) {
+            ReviewAssignment::SUBMISSION_REVIEW_METHOD_ANONYMOUS => __('plugins.themes.editorial.reviewMode.anonymous'),
+            ReviewAssignment::SUBMISSION_REVIEW_METHOD_OPEN => __('plugins.themes.editorial.reviewMode.open'),
+            default => __('plugins.themes.editorial.reviewMode.doubleAnonymous'),
+        };
+
+        $paymentsEnabled = (bool) $context->getData('paymentsEnabled');
+        $pubFee = (float) ($context->getData('publicationFee') ?? 0);
+        $subFee = (float) ($context->getData('submissionFee') ?? 0);
+        $currency = trim((string) ($context->getData('currency') ?? ''));
+        $customApc = trim((string) $this->getOption('apcStatement'));
+
+        if ($customApc !== '') {
+            $apcSummary = $customApc;
+            $hasApcFee = $paymentsEnabled && ($pubFee > 0 || $subFee > 0);
+        } elseif ($paymentsEnabled && ($pubFee > 0 || $subFee > 0)) {
+            $parts = [];
+            if ($subFee > 0) {
+                $parts[] = __('plugins.themes.editorial.policy.apc.submissionFee', [
+                    'amount' => number_format($subFee, 2) . ($currency !== '' ? ' ' . $currency : ''),
+                ]);
+            }
+            if ($pubFee > 0) {
+                $parts[] = __('plugins.themes.editorial.policy.apc.publicationFee', [
+                    'amount' => number_format($pubFee, 2) . ($currency !== '' ? ' ' . $currency : ''),
+                ]);
+            }
+            $apcSummary = implode(' · ', $parts);
+            $hasApcFee = true;
+        } else {
+            $apcSummary = $isOpenAccess
+                ? __('plugins.themes.editorial.policy.apc.diamondOa')
+                : __('plugins.themes.editorial.policy.apc.noFees');
+            $hasApcFee = false;
+        }
+
+        $licenseUrl = $this->sanitizeHttpUrl((string) $context->getData('licenseUrl'));
+        $ccBadge = $licenseUrl ? Application::get()->getCCLicenseBadge($licenseUrl) : null;
+        $copyrightHolderType = (string) ($context->getData('copyrightHolderType') ?? '');
+        $copyrightHolderLabel = match ($copyrightHolderType) {
+            'author' => __('plugins.themes.editorial.policy.copyright.authorRetains'),
+            'context' => __('plugins.themes.editorial.policy.copyright.journalRetains', ['journal' => $context->getLocalizedName()]),
+            'other' => trim((string) $context->getLocalizedData('copyrightHolderOther')) ?: __('plugins.themes.editorial.policy.copyright.other'),
+            default => '',
+        };
+
+        $countryCode = strtoupper(trim((string) $context->getData('country')));
+        $countryName = $countries[$countryCode] ?? $countryCode;
+
+        $printIssn = trim((string) $context->getData('printIssn'));
+        $onlineIssn = trim((string) $context->getData('onlineIssn'));
+
+        return [
+            'isOpenAccess' => $isOpenAccess,
+            'isDelayedOa' => $isDelayedOa,
+            'accessBadgeLabel' => $accessBadge,
+            'accessSummary' => $accessSummary,
+            'reviewMode' => $reviewMode,
+            'reviewBadgeLabel' => $reviewBadge,
+            'numReviewsPerSubmission' => (int) ($context->getData('numReviewsPerSubmission') ?? 0),
+            'numWeeksPerReview' => (int) ($context->getData('numWeeksPerReview') ?? 0),
+            'reviewGuidelines' => trim((string) $context->getLocalizedData('reviewGuidelines')),
+            'competingInterestsPolicy' => trim((string) $context->getLocalizedData('competingInterests')),
+            'requireAuthorCi' => (bool) $context->getData('requireAuthorCompetingInterests'),
+            'dataAvailabilitySetting' => (string) ($context->getData('dataAvailability') ?? ''),
+            'ethicsStatement' => trim((string) $this->getOption('ethicsStatement')),
+            'apcSummary' => $apcSummary,
+            'hasApcFee' => $hasApcFee,
+            'licenseUrl' => $licenseUrl,
+            'ccBadge' => $ccBadge,
+            'licenseTerms' => trim((string) $context->getLocalizedData('licenseTerms')),
+            'copyrightNotice' => trim((string) $context->getLocalizedData('copyrightNotice')),
+            'copyrightHolderLabel' => $copyrightHolderLabel,
+            'publisherName' => trim((string) $context->getData('publisherInstitution')),
+            'publisherUrl' => $this->sanitizeHttpUrl((string) $context->getData('publisherUrl')),
+            'countryName' => $countryName,
+            'printIssn' => $printIssn,
+            'onlineIssn' => $onlineIssn,
+            'printIssnPortalUrl' => $printIssn !== '' ? 'https://portal.issn.org/resource/ISSN/' . rawurlencode($printIssn) : null,
+            'onlineIssnPortalUrl' => $onlineIssn !== '' ? 'https://portal.issn.org/resource/ISSN/' . rawurlencode($onlineIssn) : null,
+            'lockssEnabled' => (bool) $context->getData('enableLockss'),
+            'lockssUrl' => $context->getData('enableLockss')
+                ? $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'gateway', 'lockss')
+                : null,
+            'clockssEnabled' => (bool) $context->getData('enableClockss'),
+            'clockssUrl' => $context->getData('enableClockss')
+                ? $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'gateway', 'clockss')
+                : null,
+            'plnEnabled' => $hasPln,
+            'oaiEnabled' => (bool) $context->getData('enableOai'),
+            'oaiUrl' => $context->getData('enableOai')
+                ? $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'oai')
+                : null,
+        ];
+    }
+
+    /**
+     * Build article provenance timeline, native metadata, author metadata, and fallback citation data.
+     */
+    private function buildArticleTemplateData(
+        Request $request,
+        Context $context,
+        Submission $article,
+        Publication $publication,
+        ?Issue $issue,
+        array $countries
+    ): array {
+        $submissionId = (int) $article->getId();
+        $datePublished = (string) ($publication->getData('datePublished') ?? '');
+        $dateSubmitted = (string) ($article->getData('dateSubmitted') ?? '');
+
+        $dateAccepted = $this->rememberCached(
+            "editorial_article_accepted_{$submissionId}",
+            300,
+            function () use ($submissionId): array {
+                $acceptedDecision = Repo::decision()->getCollector()
+                    ->filterBySubmissionIds([$submissionId])
+                    ->filterByDecisionTypes([Decision::ACCEPT])
+                    ->orderBy(DecisionCollector::ORDERBY_DATE_DECIDED, DecisionCollector::ORDER_DIR_ASC)
+                    ->getMany()
+                    ->first();
+
+                return ['dateAccepted' => $acceptedDecision ? (string) $acceptedDecision->getData('dateDecided') : ''];
+            }
+        )['dateAccepted'] ?? '';
+
+        $pubTs = $datePublished !== '' ? strtotime($datePublished) : false;
+        $subTs = $dateSubmitted !== '' ? strtotime($dateSubmitted) : false;
+        $accTs = $dateAccepted !== '' ? strtotime($dateAccepted) : false;
+
+        // Guard against QuickSubmit / back-issue imports where submitted/accepted dates post-date publication
+        $validSubmitted = ($subTs !== false && ($pubTs === false || $subTs <= $pubTs + 86400)) ? $dateSubmitted : '';
+        $validAccepted = ($accTs !== false && ($pubTs === false || $accTs <= $pubTs + 86400) && ($subTs === false || $accTs >= $subTs - 86400))
+            ? $dateAccepted
+            : '';
+
+        $turnaroundDays = null;
+        if ($validSubmitted !== '' && $pubTs !== false && $subTs !== false && $pubTs >= $subTs) {
+            $turnaroundDays = (int) round(($pubTs - $subTs) / 86400);
+        }
+
+        $agencies = [];
+        foreach ((array) $publication->getLocalizedData('supportingAgencies') as $agency) {
+            if (is_array($agency)) {
+                $name = trim((string) ($agency['name'] ?? ''));
+                if ($name !== '') {
+                    $agencies[] = [
+                        'name' => $name,
+                        'identifier' => trim((string) ($agency['identifier'] ?? '')),
+                        'source' => trim((string) ($agency['source'] ?? '')),
+                    ];
+                }
+            } elseif (is_string($agency) && trim($agency) !== '') {
+                $agencies[] = ['name' => trim($agency), 'identifier' => '', 'source' => ''];
+            }
+        }
+
+        $extractVocab = static function ($rawList): array {
+            $out = [];
+            foreach ((array) $rawList as $item) {
+                $name = is_array($item) ? trim((string) ($item['name'] ?? '')) : trim((string) $item);
+                if ($name !== '') {
+                    $out[] = $name;
+                }
+            }
+            return $out;
+        };
+
+        $primaryContactId = (int) ($publication->getData('primaryContactId') ?? 0);
+        $authors = $publication->getData('authors') ?? [];
+        $authorMeta = [];
+        $authorNames = [];
+        $risAuthors = [];
+        $bibAuthors = [];
+        $hasCompetingInterests = false;
+
+        foreach ($authors as $author) {
+            $authorId = (int) $author->getId();
+            $countryCode = strtoupper(trim((string) $author->getCountry()));
+            $ciText = trim((string) $author->getLocalizedData('competingInterests'));
+            if ($ciText !== '') {
+                $hasCompetingInterests = true;
+            }
+            $authorMeta[$authorId] = [
+                'isCorresponding' => ($primaryContactId > 0 && $authorId === $primaryContactId) || (bool) $author->getPrimaryContact(),
+                'countryName' => $countries[$countryCode] ?? $countryCode,
+                'url' => $this->sanitizeHttpUrl((string) $author->getUrl()),
+                'competingInterests' => $ciText,
+            ];
+
+            $fullName = trim((string) $author->getFullName());
+            if ($fullName !== '') {
+                $authorNames[] = $fullName;
+            }
+            $given = trim((string) $author->getLocalizedGivenName());
+            $family = trim((string) $author->getLocalizedFamilyName());
+            if ($family !== '' && $given !== '') {
+                $risAuthors[] = "{$family}, {$given}";
+                $bibAuthors[] = "{$family}, {$given}";
+            } elseif ($fullName !== '') {
+                $risAuthors[] = $fullName;
+                $bibAuthors[] = $fullName;
+            }
+        }
+
+        $parsedCitations = $publication->getData('citations');
+        $parsedCount = is_countable($parsedCitations) ? count($parsedCitations) : 0;
+        if ($parsedCount === 0 && trim((string) $publication->getData('citationsRaw')) !== '') {
+            $rawLines = array_filter(array_map('trim', preg_split('/\R+/', (string) $publication->getData('citationsRaw')) ?: []));
+            $parsedCount = count($rawLines);
+        }
+
+        $doiObject = $publication->getData('doiObject') ?: $article->getCurrentPublication()?->getData('doiObject');
+        $doi = $doiObject ? (string) $doiObject->getData('doi') : '';
+        $doiUrl = $doiObject ? (string) $doiObject->getData('resolvingUrl') : '';
+        $articleUrl = $request->getDispatcher()->url(
+            $request,
+            PKPApplication::ROUTE_PAGE,
+            $context->getPath(),
+            'article',
+            'view',
+            [$article->getBestId()]
+        );
+
+        $year = $datePublished !== '' ? date('Y', strtotime($datePublished)) : ($issue && $issue->getYear() ? (string) $issue->getYear() : '');
+        $titleText = trim($publication->getLocalizedFullTitle(null, 'text'));
+        $journalName = trim((string) $context->getLocalizedName());
+        $volume = $issue && $issue->getShowVolume() ? (string) $issue->getVolume() : '';
+        $issueNum = $issue && $issue->getShowNumber() ? (string) $issue->getNumber() : '';
+        $pages = trim((string) $publication->getData('pages'));
+
+        $apaAuthors = count($authorNames) ? implode(', ', $authorNames) : $journalName;
+        $apaParts = [$apaAuthors];
+        if ($year !== '') {
+            $apaParts[] = "({$year}).";
+        }
+        if ($titleText !== '') {
+            $apaParts[] = rtrim($titleText, '.') . '.';
+        }
+        $venue = $journalName;
+        if ($volume !== '') {
+            $venue .= ", {$volume}";
+            if ($issueNum !== '') {
+                $venue .= "({$issueNum})";
+            }
+        }
+        if ($pages !== '') {
+            $venue .= ", {$pages}";
+        }
+        $apaParts[] = rtrim($venue, '.') . '.';
+        $apaParts[] = $doiUrl !== '' ? $doiUrl : $articleUrl;
+
+        return [
+            'editorialArticleTimeline' => [
+                'submitted' => $validSubmitted,
+                'accepted' => $validAccepted,
+                'published' => $datePublished,
+                'turnaroundDays' => $turnaroundDays,
+            ],
+            'editorialArticleMeta' => [
+                'supportingAgencies' => $agencies,
+                'subjects' => $extractVocab($publication->getLocalizedData('subjects')),
+                'disciplines' => $extractVocab($publication->getLocalizedData('disciplines')),
+                'coverage' => trim((string) $publication->getLocalizedData('coverage')),
+                'rights' => trim((string) $publication->getLocalizedData('rights')),
+                'source' => trim((string) $publication->getLocalizedData('source')),
+                'type' => trim((string) $publication->getLocalizedData('type')),
+                'referenceCount' => $parsedCount,
+                'hasCompetingInterests' => $hasCompetingInterests,
+            ],
+            'editorialAuthorMeta' => $authorMeta,
+            'editorialFallbackCitation' => [
+                'formatted' => implode(' ', array_filter($apaParts)),
+                'payload' => json_encode([
+                    'title' => $titleText,
+                    'authors' => $risAuthors,
+                    'bibAuthors' => $bibAuthors,
+                    'year' => $year,
+                    'datePublished' => $datePublished,
+                    'journal' => $journalName,
+                    'journalAbbrev' => trim((string) ($context->getLocalizedData('abbreviation') ?: $context->getLocalizedAcronym())),
+                    'volume' => $volume,
+                    'issue' => $issueNum,
+                    'pages' => $pages,
+                    'issn' => (string) ($context->getData('onlineIssn') ?: $context->getData('printIssn') ?: ''),
+                    'doi' => $doi,
+                    'url' => $doiUrl !== '' ? $doiUrl : $articleUrl,
+                    'id' => (string) $article->getBestId(),
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+            ],
+        ];
+    }
+
+    /**
+     * Emit missing <meta name="description">, <link rel="canonical">, Open Graph, Twitter, Highwire & Schema.org JSON-LD.
+     */
+    private function applyPageSeoAndSchema(
+        TemplateManager $templateMgr,
+        string $template,
+        Request $request,
+        ?Context $context,
+        array $data
+    ): void {
+        $dispatcher = $request->getDispatcher();
+        $requestedPage = (string) $request->getRequestedPage();
+        $requestedOp = (string) $request->getRequestedOp();
+        $contextPath = $context ? $context->getPath() : 'index';
+
+        $canonicalUrl = null;
+        $metaDescription = '';
+        $ogType = 'website';
+        $ogTitle = '';
+        $ogImage = '';
+        $jsonLd = null;
+
+        $journalName = $context ? trim((string) $context->getLocalizedName()) : trim((string) ($request->getSite()?->getLocalizedTitle() ?? ''));
+        $siteTitle = trim((string) ($request->getSite()?->getLocalizedTitle() ?? $journalName));
+
+        if ($context) {
+            $thumb = $context->getLocalizedData('journalThumbnail');
+            if (is_array($thumb) && !empty($thumb['uploadName'])) {
+                $ogImage = $request->getBaseUrl() . '/' . Config::getVar('files', 'public_files_dir') . '/journals/' . $context->getId() . '/' . rawurlencode((string) $thumb['uploadName']);
+            }
+            if ($ogImage === '') {
+                $homepageImg = $context->getLocalizedData('homepageImage');
+                if (is_array($homepageImg) && !empty($homepageImg['uploadName'])) {
+                    $ogImage = $request->getBaseUrl() . '/' . Config::getVar('files', 'public_files_dir') . '/journals/' . $context->getId() . '/' . rawurlencode((string) $homepageImg['uploadName']);
+                }
+            }
+        }
+
+        switch ($template) {
+            case 'frontend/pages/indexJournal.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath);
+                $ogTitle = $data['editorialHeroHeadline'] ?: $journalName;
+                $metaDescription = $this->summarizeText(
+                    (string) ($context?->getLocalizedData('searchDescription') ?: $context?->getLocalizedData('description') ?: $context?->getLocalizedData('about') ?: $journalName)
+                );
+                $issue = $templateMgr->getTemplateVars('issue');
+                if ($issue instanceof Issue && $ogImage === '' && $issue->getLocalizedCoverImageUrl()) {
+                    $ogImage = (string) $issue->getLocalizedCoverImageUrl();
+                }
+                if ($context) {
+                    $jsonLd = $this->buildJournalJsonLd($request, $context, $canonicalUrl, $metaDescription, $data['editorialPolicy'] ?? []);
+                }
+                break;
+
+            case 'frontend/pages/indexSite.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, 'index');
+                $ogTitle = $data['editorialHeroHeadline'] ?: $siteTitle;
+                $site = $request->getSite();
+                $metaDescription = $this->summarizeText(
+                    (string) ($site?->getLocalizedAbout() ?: __('plugins.themes.editorial.site.discoverResearchDesc'))
+                );
+                $siteSearchUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, 'index', 'search');
+                $jsonLd = [
+                    '@context' => 'https://schema.org',
+                    '@graph' => [
+                        [
+                            '@type' => 'WebSite',
+                            'name' => $siteTitle,
+                            'url' => $canonicalUrl,
+                            'description' => $metaDescription,
+                            'potentialAction' => [
+                                '@type' => 'SearchAction',
+                                'target' => [
+                                    '@type' => 'EntryPoint',
+                                    'urlTemplate' => $siteSearchUrl . '?query={search_term_string}',
+                                ],
+                                'query-input' => 'required name=search_term_string',
+                            ],
+                        ],
+                        [
+                            '@type' => 'Organization',
+                            'name' => $siteTitle,
+                            'url' => $canonicalUrl,
+                        ],
+                    ],
+                ];
+                break;
+
+            case 'frontend/pages/article.tpl':
+                $article = $templateMgr->getTemplateVars('article');
+                $publication = $templateMgr->getTemplateVars('publication');
+                $currentPublication = $templateMgr->getTemplateVars('currentPublication');
+                $issue = $templateMgr->getTemplateVars('issue');
+                if ($article instanceof Submission && $publication instanceof Publication && $context) {
+                    $isPublished = $publication->getData('status') === PKPSubmission::STATUS_PUBLISHED;
+                    $isCurrentVersion = !$currentPublication instanceof Publication || $currentPublication->getId() === $publication->getId();
+                    if ($isPublished && $isCurrentVersion) {
+                        $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'article', 'view', [$article->getBestId()]);
+                    }
+                    $ogType = 'article';
+                    $ogTitle = trim($publication->getLocalizedFullTitle(null, 'text'));
+                    $metaDescription = $this->summarizeText((string) ($publication->getLocalizedData('abstract') ?: $ogTitle));
+                    if ($publication->getLocalizedData('coverImage') && $publication->getLocalizedCoverImageUrl((int) $article->getData('contextId'))) {
+                        $ogImage = (string) $publication->getLocalizedCoverImageUrl((int) $article->getData('contextId'));
+                    } elseif ($issue instanceof Issue && $issue->getLocalizedCoverImageUrl()) {
+                        $ogImage = (string) $issue->getLocalizedCoverImageUrl();
+                    }
+
+                    $this->applyArticleExtraHeaders($templateMgr, $request, $context, $article, $publication, $issue instanceof Issue ? $issue : null, $data);
+                    if ($isPublished) {
+                        $articleUrl = $canonicalUrl ?: $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'article', 'view', [$article->getBestId()]);
+                        $articleNode = $this->buildArticleJsonLd(
+                            $request,
+                            $context,
+                            $article,
+                            $publication,
+                            $issue instanceof Issue ? $issue : null,
+                            $articleUrl,
+                            $metaDescription,
+                            $ogImage,
+                            $data['editorialArticleTimeline']['submitted'] ?? ''
+                        );
+                        $crumbs = [
+                            ['name' => $journalName, 'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath)],
+                            ['name' => __('navigation.archives'), 'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'issue', 'archive')],
+                        ];
+                        if ($issue instanceof Issue) {
+                            $crumbs[] = [
+                                'name' => (string) $issue->getIssueIdentification(),
+                                'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'issue', 'view', [$issue->getBestIssueId()]),
+                            ];
+                        }
+                        $crumbs[] = ['name' => $ogTitle, 'url' => $articleUrl];
+                        $jsonLd = [
+                            '@context' => 'https://schema.org',
+                            '@graph' => [
+                                $articleNode,
+                                $this->buildBreadcrumbJsonLd($crumbs),
+                            ],
+                        ];
+                    }
+                }
+                break;
+
+            case 'frontend/pages/issue.tpl':
+                $issue = $templateMgr->getTemplateVars('issue');
+                if ($issue instanceof Issue && $context) {
+                    $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'issue', 'view', [$issue->getBestIssueId()]);
+                    $ogTitle = (string) ($templateMgr->getTemplateVars('issueIdentification') ?: $issue->getIssueIdentification());
+                    $metaDescription = $this->summarizeText(
+                        (string) ($issue->getLocalizedDescription() ?: ($ogTitle . ' — ' . $journalName))
+                    );
+                    if ($issue->getLocalizedCoverImageUrl()) {
+                        $ogImage = (string) $issue->getLocalizedCoverImageUrl();
+                    }
+                    $issueNode = $this->buildIssueJsonLd($context, $issue, $canonicalUrl, $ogTitle, $metaDescription);
+                    $jsonLd = [
+                        '@context' => 'https://schema.org',
+                        '@graph' => [
+                            $issueNode,
+                            $this->buildBreadcrumbJsonLd([
+                                ['name' => $journalName, 'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath)],
+                                ['name' => __('navigation.archives'), 'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'issue', 'archive')],
+                                ['name' => $ogTitle, 'url' => $canonicalUrl],
+                            ]),
+                        ],
+                    ];
+                } else {
+                    $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'issue', 'current');
+                    $ogTitle = __('current.noCurrentIssue');
+                    $metaDescription = $this->summarizeText(__('current.noCurrentIssueDesc'));
+                    $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'CollectionPage');
+                }
+                break;
+
+            case 'frontend/pages/issueArchive.tpl':
+                $prevPage = (int) ($templateMgr->getTemplateVars('prevPage') ?? 0);
+                $pagePath = $prevPage > 0 ? [$prevPage + 1] : [];
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'issue', 'archive', $pagePath);
+                $ogTitle = __('archive.archives');
+                $metaDescription = $this->summarizeText(__('plugins.themes.editorial.seo.archiveDesc', ['journal' => $journalName]));
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'CollectionPage');
+                break;
+
+            case 'frontend/pages/about.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about');
+                $ogTitle = __('about.aboutContext');
+                $metaDescription = $this->summarizeText(
+                    (string) ($context?->getLocalizedData('about') ?: $context?->getLocalizedData('description') ?: $journalName)
+                );
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'AboutPage');
+                break;
+
+            case 'frontend/pages/editorialMasthead.tpl':
+            case 'frontend/pages/editorialMastheadDisabled.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about', 'editorialMasthead');
+                $ogTitle = __('common.editorialMasthead');
+                $metaDescription = $this->summarizeText(__('plugins.themes.editorial.seo.mastheadDesc', ['journal' => $journalName]));
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'AboutPage');
+                break;
+
+            case 'frontend/pages/editorialHistory.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about', 'editorialHistory');
+                $ogTitle = __('common.editorialHistory.page');
+                $metaDescription = $this->summarizeText(
+                    (string) ($context?->getLocalizedData('editorialHistory') ?: __('common.editorialHistory.page.description'))
+                );
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'AboutPage');
+                break;
+
+            case 'frontend/pages/submissions.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about', 'submissions');
+                $ogTitle = __('about.submissions');
+                $metaDescription = $this->summarizeText(
+                    (string) ($context?->getLocalizedData('authorGuidelines') ?: __('plugins.themes.editorial.forAuthorsDesc'))
+                );
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'WebPage');
+                break;
+
+            case 'frontend/pages/contact.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about', 'contact');
+                $ogTitle = __('about.contact');
+                $metaDescription = $this->summarizeText(__('plugins.themes.editorial.seo.contactDesc', ['journal' => $journalName]));
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'ContactPage');
+                break;
+
+            case 'frontend/pages/privacy.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about', 'privacy');
+                $ogTitle = __('manager.setup.privacyStatement');
+                $metaDescription = $this->summarizeText(
+                    (string) ($templateMgr->getTemplateVars('privacyStatement') ?: $journalName)
+                );
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'WebPage');
+                break;
+
+            case 'frontend/pages/information.tpl':
+                $op = in_array($requestedOp, ['authors', 'readers', 'librarians'], true) ? $requestedOp : 'readers';
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'information', $op);
+                $ogTitle = (string) ($templateMgr->getTemplateVars('pageTitle') ? __($templateMgr->getTemplateVars('pageTitle')) : __('manager.website.information'));
+                $metaDescription = $this->summarizeText((string) ($templateMgr->getTemplateVars('content') ?: $ogTitle));
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'WebPage');
+                break;
+
+            case 'frontend/pages/aboutThisPublishingSystem.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about', 'aboutThisPublishingSystem');
+                $ogTitle = __('about.aboutSoftware');
+                $metaDescription = $this->summarizeText(__('plugins.themes.editorial.seo.ojsDesc', ['journal' => $journalName]));
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'AboutPage');
+                break;
+
+            case 'frontend/pages/announcements.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'announcement');
+                $ogTitle = __('announcement.announcements');
+                $metaDescription = $this->summarizeText(
+                    (string) ($context?->getLocalizedData('announcementsIntroduction') ?: __('plugins.themes.editorial.seo.announcementsDesc', ['journal' => $journalName]))
+                );
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'CollectionPage');
+                break;
+
+            case 'frontend/pages/announcement.tpl':
+                $announcement = $templateMgr->getTemplateVars('announcement');
+                if ($announcement) {
+                    $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'announcement', 'view', [$announcement->getId()]);
+                    $ogTitle = trim((string) $announcement->getLocalizedData('title'));
+                    $metaDescription = $this->summarizeText(
+                        (string) ($announcement->getLocalizedData('descriptionShort') ?: $announcement->getLocalizedData('description') ?: $ogTitle)
+                    );
+                    $newsNode = [
+                        '@type' => 'NewsArticle',
+                        'headline' => $ogTitle,
+                        'url' => $canonicalUrl,
+                        'description' => $metaDescription,
+                        'publisher' => ['@type' => 'Organization', 'name' => $journalName ?: $siteTitle],
+                    ];
+                    if ($posted = $announcement->getDatePosted()) {
+                        $newsNode['datePublished'] = date('c', strtotime((string) $posted));
+                    }
+                    $jsonLd = [
+                        '@context' => 'https://schema.org',
+                        '@graph' => [
+                            $newsNode,
+                            $this->buildBreadcrumbJsonLd([
+                                ['name' => $journalName ?: $siteTitle, 'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath)],
+                                ['name' => __('announcement.announcements'), 'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'announcement')],
+                                ['name' => $ogTitle, 'url' => $canonicalUrl],
+                            ]),
+                        ],
+                    ];
+                }
+                break;
+
+            case 'frontend/pages/catalogCategory.tpl':
+                $category = $templateMgr->getTemplateVars('category');
+                if ($category) {
+                    $prevPage = (int) ($templateMgr->getTemplateVars('prevPage') ?? 0);
+                    $catPath = $prevPage > 0 ? [$category->getPath(), $prevPage + 1] : [$category->getPath()];
+                    $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'catalog', 'category', $catPath);
+                    $ogTitle = trim((string) $category->getLocalizedTitle());
+                    $metaDescription = $this->summarizeText((string) ($category->getLocalizedDescription() ?: ($ogTitle . ' — ' . $journalName)));
+                    $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'CollectionPage');
+                }
+                break;
+
+            case 'frontend/pages/search.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'search');
+                $ogTitle = __('common.search');
+                $metaDescription = $this->summarizeText(__('plugins.themes.editorial.searchSubtitle'));
+                $hasQueryFilters = (bool) (
+                    $templateMgr->getTemplateVars('query')
+                    || $templateMgr->getTemplateVars('authors')
+                    || $templateMgr->getTemplateVars('searchJournal')
+                    || $templateMgr->getTemplateVars('dateFrom')
+                    || $templateMgr->getTemplateVars('dateTo')
+                );
+                if ($hasQueryFilters) {
+                    $templateMgr->addHeader('editorialRobotsSearch', '<meta name="robots" content="noindex,follow" />');
+                }
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'SearchResultsPage');
+                break;
+
+            case 'frontend/pages/subscriptions.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about', 'subscriptions');
+                $ogTitle = __('about.subscriptions');
+                $metaDescription = $this->summarizeText((string) ($templateMgr->getTemplateVars('subscriptionAdditionalInformation') ?: $ogTitle));
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'WebPage');
+                break;
+
+            case 'frontend/pages/orcidAbout.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'orcid', 'about');
+                $ogTitle = __('orcid.about.title');
+                $metaDescription = $this->summarizeText(__('orcid.about.orcidExplanation'));
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'AboutPage');
+                break;
+
+            case 'frontend/pages/userLogin.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'login');
+                $ogTitle = __('user.login');
+                $metaDescription = $this->summarizeText(__('plugins.themes.editorial.seo.loginDesc', ['journal' => $journalName]));
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'WebPage');
+                break;
+
+            case 'frontend/pages/userRegister.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'user', 'register');
+                $ogTitle = __('user.register');
+                $metaDescription = $this->summarizeText(__('plugins.themes.editorial.seo.registerDesc', ['journal' => $journalName]));
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'WebPage');
+                break;
+
+            case 'frontend/pages/userLostPassword.tpl':
+                $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'login', 'lostPassword');
+                $ogTitle = __('user.login.resetPassword');
+                $metaDescription = $this->summarizeText(__('user.login.resetPasswordInstructions'));
+                $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'WebPage');
+                break;
+
+            case 'frontend/pages/navigationMenuItemViewContent.tpl':
+            default:
+                if ($template === 'frontend/pages/navigationMenuItemViewContent.tpl' || str_contains($template, 'staticPages') || str_ends_with($template, 'content.tpl')) {
+                    $canonicalUrl = $request->getRequestUrl();
+                    $ogTitle = trim((string) ($templateMgr->getTemplateVars('title') ?? ''));
+                    $metaDescription = $this->summarizeText((string) ($templateMgr->getTemplateVars('content') ?? $ogTitle));
+                    if ($ogTitle !== '') {
+                        $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'WebPage');
+                    }
+                }
+                break;
+        }
+
+        // Core PKPTemplateManager only injects 'searchDescription' on journal index when searchDescription is populated
+        $coreInjectedSearchDesc = ($requestedPage === '' || $requestedPage === 'index')
+            && $context
+            && trim((string) $context->getLocalizedData('searchDescription')) !== '';
+
+        if ($metaDescription !== '' && !$coreInjectedSearchDesc) {
+            $templateMgr->addHeader(
+                'searchDescription',
+                '<meta name="description" content="' . htmlspecialchars($metaDescription) . '" />'
+            );
+        }
+
+        if ($canonicalUrl) {
+            $templateMgr->addHeader(
+                'canonical',
+                '<link rel="canonical" href="' . htmlspecialchars($canonicalUrl) . '" />'
+            );
+        }
+
+        if ($ogTitle !== '') {
+            $fullOgTitle = ($requestedPage !== '' && $requestedPage !== 'index' && $journalName !== '' && $ogTitle !== $journalName)
+                ? "{$ogTitle} | {$journalName}"
+                : $ogTitle;
+
+            $templateMgr->addHeader('editorialOgType', '<meta property="og:type" content="' . htmlspecialchars($ogType) . '" />');
+            $templateMgr->addHeader('editorialOgSiteName', '<meta property="og:site_name" content="' . htmlspecialchars($journalName ?: $siteTitle) . '" />');
+            $templateMgr->addHeader('editorialOgTitle', '<meta property="og:title" content="' . htmlspecialchars($fullOgTitle) . '" />');
+            $templateMgr->addHeader('editorialOgLocale', '<meta property="og:locale" content="' . htmlspecialchars(str_replace('-', '_', LocaleConversion::toBcp47(Locale::getLocale()))) . '" />');
+            if ($metaDescription !== '') {
+                $templateMgr->addHeader('editorialOgDescription', '<meta property="og:description" content="' . htmlspecialchars($metaDescription) . '" />');
+            }
+            if ($canonicalUrl) {
+                $templateMgr->addHeader('editorialOgUrl', '<meta property="og:url" content="' . htmlspecialchars($canonicalUrl) . '" />');
+            }
+            if ($ogImage !== '') {
+                $templateMgr->addHeader('editorialOgImage', '<meta property="og:image" content="' . htmlspecialchars($ogImage) . '" />');
+            }
+            $templateMgr->addHeader('editorialTwitterCard', '<meta name="twitter:card" content="' . ($ogImage !== '' ? 'summary_large_image' : 'summary') . '" />');
+            $templateMgr->addHeader('editorialTwitterTitle', '<meta name="twitter:title" content="' . htmlspecialchars($fullOgTitle) . '" />');
+            if ($metaDescription !== '') {
+                $templateMgr->addHeader('editorialTwitterDescription', '<meta name="twitter:description" content="' . htmlspecialchars($metaDescription) . '" />');
+            }
+        }
+
+        if ($jsonLd !== null) {
+            $encoded = json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            if ($encoded !== false) {
+                // Prevent </script> breakout inside JSON-LD
+                $encoded = str_replace('</', '<\/', $encoded);
+                $templateMgr->addHeader(
+                    'editorialJsonLd',
+                    '<script type="application/ld+json">' . $encoded . '</script>'
+                );
+            }
+        }
+    }
+
+    /**
+     * Build Schema.org BreadcrumbList node.
+     *
+     * @param array<int, array{name: string, url: string}> $items
+     */
+    private function buildBreadcrumbJsonLd(array $items): array
+    {
+        $listItems = [];
+        $position = 1;
+        foreach ($items as $item) {
+            $name = trim((string) ($item['name'] ?? ''));
+            $url = trim((string) ($item['url'] ?? ''));
+            if ($name === '' || $url === '') {
+                continue;
+            }
+            $listItems[] = [
+                '@type' => 'ListItem',
+                'position' => $position++,
+                'name' => $name,
+                'item' => $url,
+            ];
+        }
+        return [
+            '@type' => 'BreadcrumbList',
+            'itemListElement' => $listItems,
+        ];
+    }
+
+    /**
+     * Build Schema.org WebPage/AboutPage/ContactPage/CollectionPage graph with BreadcrumbList.
+     */
+    private function buildWebPageJsonLd(
+        Request $request,
+        ?Context $context,
+        string $title,
+        string $canonicalUrl,
+        string $description,
+        string $pageType = 'WebPage'
+    ): array {
+        $dispatcher = $request->getDispatcher();
+        $contextPath = $context ? $context->getPath() : 'index';
+        $homeName = $context
+            ? trim((string) $context->getLocalizedName())
+            : trim((string) ($request->getSite()?->getLocalizedTitle() ?? ''));
+        $homeUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath);
+
+        $pageNode = [
+            '@type' => $pageType,
+            'name' => $title,
+            'url' => $canonicalUrl,
+            'isPartOf' => [
+                '@type' => $context ? 'Periodical' : 'WebSite',
+                'name' => $homeName,
+                'url' => $homeUrl,
+            ],
+        ];
+        if ($description !== '') {
+            $pageNode['description'] = $description;
+        }
+        if ($pageType === 'ContactPage' && $context) {
+            $contactPoint = ['@type' => 'ContactPoint', 'contactType' => 'editorial office'];
+            if ($email = trim((string) $context->getData('contactEmail'))) {
+                $contactPoint['email'] = $email;
+            }
+            if ($phone = trim((string) $context->getData('contactPhone'))) {
+                $contactPoint['telephone'] = $phone;
+            }
+            $pageNode['mainEntity'] = [
+                '@type' => 'Organization',
+                'name' => trim((string) ($context->getData('publisherInstitution') ?: $homeName)),
+                'contactPoint' => $contactPoint,
+            ];
+        }
+
+        return [
+            '@context' => 'https://schema.org',
+            '@graph' => [
+                $pageNode,
+                $this->buildBreadcrumbJsonLd([
+                    ['name' => $homeName, 'url' => $homeUrl],
+                    ['name' => $title, 'url' => $canonicalUrl],
+                ]),
+            ],
+        ];
+    }
+
+    /**
+     * Complement GoogleScholarPlugin meta tags on OJS article pages without duplicating existing tags.
+     */
+    private function applyArticleExtraHeaders(
+        TemplateManager $templateMgr,
+        Request $request,
+        Context $context,
+        Submission $article,
+        Publication $publication,
+        ?Issue $issue,
+        array $data
+    ): void {
+        $hasGs = !empty($data['editorialHasGoogleScholar']);
+        $publisher = trim((string) ($context->getData('publisherInstitution') ?: $context->getLocalizedName()));
+        $onlineIssn = trim((string) $context->getData('onlineIssn'));
+        $printIssn = trim((string) $context->getData('printIssn'));
+        $datePublished = (string) ($publication->getData('datePublished') ?? '');
+
+        if ($datePublished !== '') {
+            $templateMgr->addHeader(
+                'editorialOgPublishedTime',
+                '<meta property="article:published_time" content="' . htmlspecialchars(date('c', strtotime($datePublished))) . '" />'
+            );
+        }
+
+        if ($publisher !== '') {
+            // GoogleScholarPlugin omits citation_publisher on OJS (only emits on OPS)
+            $templateMgr->addHeader(
+                'editorialCitationPublisher',
+                '<meta name="citation_publisher" content="' . htmlspecialchars($publisher) . '" />'
+            );
+        }
+
+        if ($onlineIssn !== '' && $printIssn !== '' && $onlineIssn !== $printIssn) {
+            // GoogleScholarPlugin emits only one citation_issn; expose online ISSN explicitly when both exist
+            $templateMgr->addHeader(
+                'editorialCitationOnlineIssn',
+                '<meta name="citation_online_issn" content="' . htmlspecialchars($onlineIssn) . '" />'
+            );
+        }
+
+        $authors = $publication->getData('authors') ?? [];
+        foreach ($authors as $i => $author) {
+            $orcid = trim((string) $author->getData('orcid'));
+            if ($orcid !== '') {
+                $templateMgr->addHeader(
+                    'editorialCitationAuthorOrcid' . $i,
+                    '<meta name="citation_author_orcid" content="' . htmlspecialchars($orcid) . '" />'
+                );
+            }
+            $fullName = trim((string) $author->getFullName());
+            if ($fullName !== '') {
+                $templateMgr->addHeader(
+                    'editorialOgArticleAuthor' . $i,
+                    '<meta property="article:author" content="' . htmlspecialchars($fullName) . '" />'
+                );
+            }
+        }
+
+        // If GoogleScholarPlugin is disabled, emit core Highwire citation_* fallback tags
+        if (!$hasGs) {
+            $templateMgr->addHeader(
+                'editorialCitationJournalTitle',
+                '<meta name="citation_journal_title" content="' . htmlspecialchars((string) $context->getLocalizedName()) . '" />'
+            );
+            if ($onlineIssn !== '' || $printIssn !== '') {
+                $templateMgr->addHeader(
+                    'editorialCitationIssn',
+                    '<meta name="citation_issn" content="' . htmlspecialchars($onlineIssn ?: $printIssn) . '" />'
+                );
+            }
+            $templateMgr->addHeader(
+                'editorialCitationTitle',
+                '<meta name="citation_title" content="' . htmlspecialchars(trim($publication->getLocalizedFullTitle(null, 'text'))) . '" />'
+            );
+            foreach ($authors as $i => $author) {
+                $templateMgr->addHeader(
+                    'editorialCitationAuthor' . $i,
+                    '<meta name="citation_author" content="' . htmlspecialchars((string) $author->getFullName()) . '" />'
+                );
+            }
+            if ($datePublished !== '') {
+                $templateMgr->addHeader(
+                    'editorialCitationDate',
+                    '<meta name="citation_publication_date" content="' . htmlspecialchars(date('Y/m/d', strtotime($datePublished))) . '" />'
+                );
+            }
+            if ($issue) {
+                if ($issue->getShowVolume()) {
+                    $templateMgr->addHeader('editorialCitationVolume', '<meta name="citation_volume" content="' . htmlspecialchars((string) $issue->getVolume()) . '" />');
+                }
+                if ($issue->getShowNumber()) {
+                    $templateMgr->addHeader('editorialCitationIssue', '<meta name="citation_issue" content="' . htmlspecialchars((string) $issue->getNumber()) . '" />');
+                }
+            }
+            if ($doi = $publication->getDoi()) {
+                $templateMgr->addHeader('editorialCitationDoi', '<meta name="citation_doi" content="' . htmlspecialchars((string) $doi) . '" />');
+            }
+        }
+    }
+
+    /**
+     * Build Schema.org ScholarlyArticle JSON-LD payload.
+     */
+    private function buildArticleJsonLd(
+        Request $request,
+        Context $context,
+        Submission $article,
+        Publication $publication,
+        ?Issue $issue,
+        string $canonicalUrl,
+        string $description,
+        string $imageUrl,
+        string $submittedDate
+    ): array {
+        $authorsLd = [];
+        foreach ((array) ($publication->getData('authors')?->toArray() ?? $publication->getData('authors') ?? []) as $author) {
+            $person = [
+                '@type' => 'Person',
+                'name' => trim((string) $author->getFullName()),
+            ];
+            if ($orcid = trim((string) $author->getData('orcid'))) {
+                $person['sameAs'] = $orcid;
+            }
+            $affiliations = [];
+            foreach ($author->getAffiliations() as $affiliation) {
+                $affName = trim((string) $affiliation->getLocalizedName());
+                if ($affName === '') {
+                    continue;
+                }
+                $org = ['@type' => 'Organization', 'name' => $affName];
+                if ($ror = $this->sanitizeHttpUrl((string) $affiliation->getRor())) {
+                    $org['sameAs'] = $ror;
+                }
+                $affiliations[] = $org;
+            }
+            if ($affiliations) {
+                $person['affiliation'] = count($affiliations) === 1 ? $affiliations[0] : $affiliations;
+            }
+            $authorsLd[] = $person;
+        }
+
+        $issns = array_values(array_unique(array_filter([
+            trim((string) $context->getData('onlineIssn')),
+            trim((string) $context->getData('printIssn')),
+        ])));
+
+        $periodical = [
+            '@type' => 'Periodical',
+            'name' => trim((string) $context->getLocalizedName()),
+            'url' => $request->getDispatcher()->url($request, PKPApplication::ROUTE_PAGE, $context->getPath()),
+        ];
+        if ($issns) {
+            $periodical['issn'] = count($issns) === 1 ? $issns[0] : $issns;
+        }
+
+        $isPartOf = $periodical;
+        if ($issue) {
+            $issueLd = [
+                '@type' => 'PublicationIssue',
+                'isPartOf' => $periodical,
+                'url' => $request->getDispatcher()->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'issue', 'view', [$issue->getBestIssueId()]),
+            ];
+            if ($issue->getShowVolume()) {
+                $issueLd['volumeNumber'] = (string) $issue->getVolume();
+            }
+            if ($issue->getShowNumber()) {
+                $issueLd['issueNumber'] = (string) $issue->getNumber();
+            }
+            if ($issue->getDatePublished()) {
+                $issueLd['datePublished'] = date('Y-m-d', strtotime((string) $issue->getDatePublished()));
+            }
+            $isPartOf = $issueLd;
+        }
+
+        $ld = [
+            '@type' => 'ScholarlyArticle',
+            'mainEntityOfPage' => [
+                '@type' => 'WebPage',
+                '@id' => $canonicalUrl,
+            ],
+            'headline' => trim($publication->getLocalizedFullTitle(null, 'text')),
+            'url' => $canonicalUrl,
+            'inLanguage' => LocaleConversion::toBcp47((string) ($publication->getData('locale') ?: $context->getPrimaryLocale())),
+            'isPartOf' => $isPartOf,
+            'isAccessibleForFree' => ((int) $context->getData('publishingMode') === Journal::PUBLISHING_MODE_OPEN)
+                || ((int) $publication->getData('accessStatus') === Submission::ARTICLE_ACCESS_OPEN),
+        ];
+
+        if ($description !== '') {
+            $ld['description'] = $description;
+        }
+        if ($abstract = trim((string) $publication->getLocalizedData('abstract'))) {
+            $plainAbs = html_entity_decode(strip_tags($abstract), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $ld['abstract'] = trim((string) preg_replace('/[\s\x{00A0}]+/u', ' ', $plainAbs));
+        }
+        if ($authorsLd) {
+            $ld['author'] = $authorsLd;
+        }
+        if ($datePub = (string) $publication->getData('datePublished')) {
+            $ld['datePublished'] = date('Y-m-d', strtotime($datePub));
+        }
+        if ($submittedDate !== '') {
+            $ld['dateCreated'] = date('Y-m-d', strtotime($submittedDate));
+        }
+        if ($pages = trim((string) $publication->getData('pages'))) {
+            $ld['pagination'] = $pages;
+        }
+        if ($imageUrl !== '') {
+            $ld['image'] = $imageUrl;
+        }
+        if ($licenseUrl = $this->sanitizeHttpUrl((string) $publication->getData('licenseUrl'))) {
+            $ld['license'] = $licenseUrl;
+        }
+        if ($doiObject = ($publication->getData('doiObject') ?: $article->getCurrentPublication()?->getData('doiObject'))) {
+            $doi = (string) $doiObject->getData('doi');
+            $doiUrl = (string) $doiObject->getData('resolvingUrl');
+            if ($doi !== '') {
+                $ld['identifier'] = [
+                    '@type' => 'PropertyValue',
+                    'propertyID' => 'DOI',
+                    'value' => $doi,
+                ];
+            }
+            if ($doiUrl !== '') {
+                $ld['sameAs'] = $doiUrl;
+            }
+        }
+        $keywords = [];
+        foreach ((array) $publication->getLocalizedData('keywords') as $kw) {
+            $kwName = is_array($kw) ? trim((string) ($kw['name'] ?? '')) : trim((string) $kw);
+            if ($kwName !== '') {
+                $keywords[] = $kwName;
+            }
+        }
+        if ($keywords) {
+            $ld['keywords'] = $keywords;
+        }
+        $publisherName = trim((string) ($context->getData('publisherInstitution') ?: $context->getLocalizedName()));
+        if ($publisherName !== '') {
+            $pubOrg = ['@type' => 'Organization', 'name' => $publisherName];
+            if ($pubUrl = $this->sanitizeHttpUrl((string) $context->getData('publisherUrl'))) {
+                $pubOrg['url'] = $pubUrl;
+            }
+            $ld['publisher'] = $pubOrg;
+        }
+
+        return $ld;
+    }
+
+    /**
+     * Build Schema.org Periodical JSON-LD payload for journal landing page.
+     */
+    private function buildJournalJsonLd(
+        Request $request,
+        Context $context,
+        string $canonicalUrl,
+        string $description,
+        array $policyData
+    ): array {
+        $issns = array_values(array_unique(array_filter([
+            $policyData['onlineIssn'] ?? '',
+            $policyData['printIssn'] ?? '',
+        ])));
+
+        $ld = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Periodical',
+            'name' => trim((string) $context->getLocalizedName()),
+            'url' => $canonicalUrl,
+            'isAccessibleForFree' => !empty($policyData['isOpenAccess']),
+            'publishingPrinciples' => $request->getDispatcher()->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'about'),
+        ];
+
+        if ($description !== '') {
+            $ld['description'] = $description;
+        }
+        if ($issns) {
+            $ld['issn'] = count($issns) === 1 ? $issns[0] : $issns;
+        }
+        if (!empty($policyData['licenseUrl'])) {
+            $ld['license'] = $policyData['licenseUrl'];
+        }
+        if (!empty($policyData['publisherName'])) {
+            $pub = ['@type' => 'Organization', 'name' => $policyData['publisherName']];
+            if (!empty($policyData['publisherUrl'])) {
+                $pub['url'] = $policyData['publisherUrl'];
+            }
+            $ld['publisher'] = $pub;
+        }
+
+        return $ld;
+    }
+
+    /**
+     * Build Schema.org PublicationIssue JSON-LD payload.
+     */
+    private function buildIssueJsonLd(
+        Context $context,
+        Issue $issue,
+        string $canonicalUrl,
+        string $issueTitle,
+        string $description
+    ): array {
+        $ld = [
+            '@type' => 'PublicationIssue',
+            'name' => $issueTitle,
+            'url' => $canonicalUrl,
+            'isPartOf' => [
+                '@type' => 'Periodical',
+                'name' => trim((string) $context->getLocalizedName()),
+            ],
+        ];
+        if ($description !== '') {
+            $ld['description'] = $description;
+        }
+        if ($issue->getShowVolume()) {
+            $ld['volumeNumber'] = (string) $issue->getVolume();
+        }
+        if ($issue->getShowNumber()) {
+            $ld['issueNumber'] = (string) $issue->getNumber();
+        }
+        if ($issue->getDatePublished()) {
+            $ld['datePublished'] = date('Y-m-d', strtotime((string) $issue->getDatePublished()));
+        }
+        return $ld;
+    }
+
+    /**
+     * Summarize HTML/text safely for meta descriptions without breaking mid-word.
+     */
+    private function summarizeText(string $htmlOrText, int $maxLength = 160): string
+    {
+        $plain = html_entity_decode(strip_tags($htmlOrText), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        $plain = trim((string) preg_replace('/\s+/u', ' ', $plain));
+        if ($plain === '' || mb_strlen($plain, 'UTF-8') <= $maxLength) {
+            return $plain;
+        }
+        $slice = mb_substr($plain, 0, $maxLength - 1, 'UTF-8');
+        $lastSpace = mb_strrpos($slice, ' ', 0, 'UTF-8');
+        if ($lastSpace !== false && $lastSpace > (int) ($maxLength * 0.6)) {
+            $slice = mb_substr($slice, 0, $lastSpace, 'UTF-8');
+        }
+        return rtrim($slice, " \t\n\r\0\x0B.,;:") . '…';
+    }
+
+    /**
+     * Validate and return an http/https URL or null.
+     */
+    private function sanitizeHttpUrl(string $url): ?string
+    {
+        $url = trim($url);
+        if ($url === '' || !filter_var($url, FILTER_VALIDATE_URL)) {
+            return null;
+        }
+        $scheme = strtolower((string) parse_url($url, PHP_URL_SCHEME));
+        return in_array($scheme, ['http', 'https'], true) ? $url : null;
+    }
+
+    /**
+     * Return ISO alpha-2 => localized country name map.
+     *
+     * @return array<string, string>
+     */
+    private function getCountryMap(): array
+    {
+        static $map;
+        if ($map !== null) {
+            return $map;
+        }
+        $map = [];
+        try {
+            foreach (Locale::getCountries() as $country) {
+                $map[strtoupper($country->getAlpha2())] = $country->getLocalName();
+            }
+        } catch (\Throwable) {
+            $map = [];
+        }
+        return $map;
+    }
+
+    /**
+     * Cache helper with direct computation fallback if cache storage fails.
+     */
+    private function rememberCached(string $key, int $ttlSeconds, callable $resolver): array
+    {
+        try {
+            return Cache::remember($key, $ttlSeconds, $resolver);
+        } catch (\Throwable) {
+            return $resolver();
+        }
+    }
+
+    /**
+     * Count published issues and articles for a single journal context.
+     */
+    private function computeJournalStats(int $contextId): array
+    {
+        return [
+            'issues' => Repo::issue()->getCollector()
+                ->filterByContextIds([$contextId])
+                ->filterByPublished(true)
+                ->getCount(),
+            'articles' => Repo::submission()->getCollector()
+                ->filterByContextIds([$contextId])
+                ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
+                ->getCount(),
+        ];
+    }
+
+    /**
+     * Compute opt-in editorial peer-review & turnaround metrics (used only when PFL is inactive).
+     */
+    private function computeEditorialMetrics(int $contextId): array
+    {
+        $rows = DB::table('submissions as s')
+            ->join('publications as p', 's.current_publication_id', '=', 'p.publication_id')
+            ->join('sections as sec', 'p.section_id', '=', 'sec.section_id')
+            ->where('s.context_id', $contextId)
+            ->where('sec.meta_reviewed', 1)
+            ->whereIn('s.status', [PKPSubmission::STATUS_PUBLISHED, PKPSubmission::STATUS_DECLINED])
+            ->select(['s.submission_id', 's.status', 's.date_submitted', 'p.date_published'])
+            ->get();
+
+        $reviewableCount = $rows->count();
+        $publishedCount = 0;
+        $daysList = [];
+
+        foreach ($rows as $row) {
+            if ((int) $row->status === PKPSubmission::STATUS_PUBLISHED) {
+                $publishedCount++;
+                if ($row->date_submitted && $row->date_published) {
+                    $subTs = strtotime((string) $row->date_submitted);
+                    $pubTs = strtotime((string) $row->date_published);
+                    if ($subTs !== false && $pubTs !== false && $pubTs >= $subTs) {
+                        $daysList[] = (int) round(($pubTs - $subTs) / 86400);
+                    }
+                }
+            }
+        }
+
+        $acceptanceRate = $reviewableCount > 0 ? (int) round(($publishedCount / $reviewableCount) * 100) : null;
+        $avgDays = count($daysList) > 0 ? (int) round(array_sum($daysList) / count($daysList)) : null;
+
+        $avgReviewers = null;
+        if ($publishedCount > 0) {
+            $revCounts = DB::table('review_assignments as ra')
+                ->join('submissions as s', 'ra.submission_id', '=', 's.submission_id')
+                ->join('publications as p', 's.current_publication_id', '=', 'p.publication_id')
+                ->join('sections as sec', 'p.section_id', '=', 'sec.section_id')
+                ->where('s.context_id', $contextId)
+                ->where('sec.meta_reviewed', 1)
+                ->where('s.status', PKPSubmission::STATUS_PUBLISHED)
+                ->whereNotNull('ra.date_completed')
+                ->groupBy('s.submission_id')
+                ->selectRaw('COUNT(DISTINCT ra.reviewer_id) as cnt')
+                ->pluck('cnt')
+                ->all();
+
+            if ($revCounts) {
+                $avgReviewers = round(array_sum($revCounts) / count($revCounts), 1);
+            }
+        }
+
+        return [
+            'publishedReviewedCount' => $publishedCount,
+            'acceptanceRate' => $acceptanceRate,
+            'avgDaysToPublish' => $avgDays,
+            'avgReviewers' => $avgReviewers,
+        ];
+    }
+
+    /**
+     * Collect cached publisher-wide metrics, current issue metadata, and footer journal links.
+     */
+    private function computeSiteData(): array
+    {
+        /** @var JournalDAO $journalDao */
+        $journalDao = DAORegistry::getDAO('JournalDAO');
+        $journals = $journalDao->getAll(true)->toArray();
+
+        $totalIssues = 0;
+        $totalArticles = 0;
+        $journalsMeta = [];
+        $navJournals = [];
+        $latestArticles = [];
+
+        foreach ($journals as $journal) {
+            $journalId = (int) $journal->getId();
+            $stats = $this->computeJournalStats($journalId);
+            $currentIssue = Repo::issue()->getCurrent($journalId, true);
+            $journalPath = $journal->getPath();
+            $journalName = $journal->getLocalizedName();
+            $journalAcronym = $journal->getLocalizedAcronym() ?: $journalPath;
+
+            $totalIssues += $stats['issues'];
+            $totalArticles += $stats['articles'];
+
+            $journalsMeta[$journalId] = [
+                'issues' => $stats['issues'],
+                'articles' => $stats['articles'],
+                'currentIssue' => $currentIssue ? $currentIssue->getIssueIdentification() : null,
+                'currentIssueCoverUrl' => $currentIssue ? $currentIssue->getLocalizedCoverImageUrl() : null,
+            ];
+
+            $navJournals[] = [
+                'id' => $journalId,
+                'path' => $journalPath,
+                'name' => $journalName,
+                'acronym' => $journal->getLocalizedAcronym(),
+            ];
+
+            $recentSubs = Repo::submission()->getCollector()
+                ->filterByContextIds([$journalId])
+                ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
+                ->orderBy(SubmissionCollector::ORDERBY_DATE_PUBLISHED, SubmissionCollector::ORDER_DIR_DESC)
+                ->limit(2)
+                ->getMany();
+
+            foreach ($recentSubs as $submission) {
+                $publication = $submission->getCurrentPublication();
+                if (!$publication) {
+                    continue;
+                }
+                $title = trim(strip_tags((string) $publication->getLocalizedFullTitle(null, 'html')));
+                if ($title === '') {
+                    continue;
+                }
+                $latestArticles[] = [
+                    'id' => (int) $submission->getId(),
+                    'articlePath' => (string) ($publication->getData('urlPath') ?: $submission->getId()),
+                    'title' => $title,
+                    'authors' => trim((string) $publication->getShortAuthorString()),
+                    'datePublished' => (string) $publication->getData('datePublished'),
+                    'pages' => trim((string) $publication->getData('pages')),
+                    'journalId' => $journalId,
+                    'journalPath' => $journalPath,
+                    'journalAcronym' => $journalAcronym,
+                    'journalName' => $journalName,
+                ];
+            }
+        }
+
+        usort(
+            $latestArticles,
+            static fn (array $a, array $b): int => strcmp($b['datePublished'], $a['datePublished'])
+        );
+
+        return [
+            'journalCount' => count($journals),
+            'totalIssues' => $totalIssues,
+            'totalArticles' => $totalArticles,
+            'journalsMeta' => $journalsMeta,
+            'navJournals' => $navJournals,
+            'latestArticles' => array_slice($latestArticles, 0, 8),
+        ];
     }
 
     /**

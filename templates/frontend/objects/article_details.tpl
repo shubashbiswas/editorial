@@ -12,9 +12,10 @@
 	{assign var="heading" value="h3"}
 {/if}
 
-{assign var=doiObject value=$article->getCurrentPublication()->getData('doiObject')}
+{assign var=doiObject value=$publication->getData('doiObject')|default:$article->getCurrentPublication()->getData('doiObject')}
 {assign var=keywords value=$publication->getLocalizedData('keywords')}
 {assign var=datePublished value=$publication->getData('datePublished')}
+{assign var=isArticleOpenAccess value=($currentContext && ($currentContext->getData('publishingMode') == APP\journal\Journal::PUBLISHING_MODE_OPEN || $publication->getData('accessStatus') == APP\submission\Submission::ARTICLE_ACCESS_OPEN))}
 
 <article class="obj_article_details">
 
@@ -47,10 +48,26 @@
 						{$section->getLocalizedTitle()|escape}
 					</span>
 				{/if}
+				{if $editorialArticleMeta && $editorialArticleMeta.type}
+					<span class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-ink-2">
+						{$editorialArticleMeta.type|escape}
+					</span>
+				{/if}
+				{if $isArticleOpenAccess}
+					<span class="inline-flex items-center gap-1.5 rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-accent-deep">
+						<span class="h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true"></span>
+						{translate key="plugins.themes.editorial.openAccess"}
+					</span>
+				{/if}
 				{if $issue}
 					<a href="{url page="issue" op="view" path=$issue->getBestIssueId()}" class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] text-ink-2 hover:border-accent hover:text-accent-deep transition-colors">
 						{$issue->getIssueIdentification()|escape}
 					</a>
+				{/if}
+				{if count($article->getPublishedPublications()) > 1}
+					<span class="inline-flex items-center rounded-full border border-rule-2 bg-paper px-3 py-1 font-mono text-[11px] font-medium text-ink">
+						v{$publication->getData('version')|escape} &middot; {translate key="submission.versions"}
+					</span>
 				{/if}
 			</div>
 
@@ -70,11 +87,18 @@
 					{* Exact `<ul class="authors">` required by CreditPlugin and PflPlugin output filters *}
 					<ul class="authors">
 						{foreach from=$publication->getData('authors') item=author}
+							{assign var="authorId" value=$author->getId()}
+							{assign var="aMeta" value=$editorialAuthorMeta[$authorId]|default:[]}
 							<li>
 								<div class="flex flex-wrap items-center gap-2">
 									<span class="name font-semibold text-ink">
 										{$author->getFullName()|escape}
 									</span>
+									{if $aMeta.isCorresponding}
+										<span class="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-accent-deep">
+											{translate key="plugins.themes.editorial.article.corresponding"}
+										</span>
+									{/if}
 									{assign var=authorUserGroup value=$userGroupsById[$author->getData('userGroupId')]}
 									{if $authorUserGroup && $authorUserGroup->showTitle}
 										<span class="userGroup rounded bg-paper px-1.5 py-0.5 font-mono text-[11px] text-ink-3 border border-rule">
@@ -93,8 +117,13 @@
 											</a>
 										</span>
 									{/if}
+									{if $aMeta.url}
+										<a href="{$aMeta.url|escape}" target="_blank" rel="noopener" class="font-mono text-[10px] uppercase tracking-wider text-ink-3 hover:text-accent-deep hover:underline" aria-label="{$author->getFullName()|escape}">
+											Web &nearr;
+										</a>
+									{/if}
 								</div>
-								{if count($author->getAffiliations()) > 0}
+								{if count($author->getAffiliations()) > 0 || $aMeta.countryName}
 									<span class="affiliation mt-1 block text-xs text-ink-3">
 										{assign var="renderedAffiliation" value=false}
 										{foreach from=$author->getAffiliations() item="affiliation"}
@@ -105,6 +134,9 @@
 												{assign var="renderedAffiliation" value=true}
 											{/if}
 										{/foreach}
+										{if $aMeta.countryName}
+											{if $renderedAffiliation} &middot; {/if}<span>{$aMeta.countryName|escape}</span>
+										{/if}
 									</span>
 								{/if}
 							</li>
@@ -119,6 +151,18 @@
 	<div class="border-b border-rule bg-paper">
 		<div class="editorial-wrap">
 			<div class="editorial-art-meta-bar border-x border-rule">
+				{if $editorialShowArticleTimeline && $editorialArticleTimeline && $editorialArticleTimeline.submitted}
+					<div>
+						<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.article.received"}</div>
+						<div class="mt-1 font-mono text-xs font-medium text-ink">{$editorialArticleTimeline.submitted|date_format:$dateFormatShort}</div>
+					</div>
+				{/if}
+				{if $editorialShowArticleTimeline && $editorialArticleTimeline && $editorialArticleTimeline.accepted}
+					<div>
+						<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.article.accepted"}</div>
+						<div class="mt-1 font-mono text-xs font-medium text-ink">{$editorialArticleTimeline.accepted|date_format:$dateFormatShort}</div>
+					</div>
+				{/if}
 				{if $datePublished}
 					<div>
 						<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="submissions.published"}</div>
@@ -191,8 +235,8 @@
 					</section>
 				{/if}
 
-				{* Keywords *}
-				{if !empty($keywords)}
+				{* Keywords, Subjects & Disciplines *}
+				{if !empty($keywords) || ($editorialArticleMeta && ($editorialArticleMeta.subjects|@count || $editorialArticleMeta.disciplines|@count))}
 					<section class="item keywords space-y-3 border-t border-rule pt-5 sm:pt-7">
 						<h2 class="editorial-toc-heading label font-mono text-xs font-semibold uppercase tracking-widest text-ink-3">
 							{translate key="article.subject"}
@@ -203,7 +247,95 @@
 									{$keyword.name|escape}
 								</span>
 							{/foreach}
+							{if $editorialArticleMeta}
+								{foreach from=$editorialArticleMeta.subjects item="subjectName"}
+									<span class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-xs text-ink-2">
+										{$subjectName|escape}
+									</span>
+								{/foreach}
+								{foreach from=$editorialArticleMeta.disciplines item="disciplineName"}
+									<span class="inline-flex items-center rounded-full bg-accent-soft px-3 py-1 font-mono text-xs text-accent-deep">
+										{$disciplineName|escape}
+									</span>
+								{/foreach}
+							{/if}
 						</div>
+					</section>
+				{/if}
+
+				{* Funding & Supporting Agencies (#funding-data integrates with PflPlugin jump links) *}
+				{if $editorialArticleMeta && $editorialArticleMeta.supportingAgencies|@count}
+					<section class="item funding space-y-3 border-t border-rule pt-5 sm:pt-7" id="funding-data">
+						<h2 class="editorial-toc-heading label font-serif text-2xl font-medium text-ink">
+							{translate key="submission.supportingAgencies"}
+						</h2>
+						<ul class="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+							{foreach from=$editorialArticleMeta.supportingAgencies item="agency"}
+								<li class="rounded-xl border border-rule bg-paper-2/50 p-3.5 text-sm">
+									<div class="font-medium text-ink">{$agency.name|escape}</div>
+									{if $agency.identifier || $agency.source}
+										<div class="mt-1 font-mono text-[11px] text-ink-3 break-all">
+											{if $agency.source}{$agency.source|escape}{/if}
+											{if $agency.source && $agency.identifier} &middot; {/if}
+											{if $agency.identifier}{$agency.identifier|escape}{/if}
+										</div>
+									{/if}
+								</li>
+							{/foreach}
+						</ul>
+					</section>
+				{/if}
+
+				{* Declarations & Additional Metadata (renders author CI fallback when PflPlugin is inactive) *}
+				{assign var="showCiFallback" value=(!$editorialHasPfl && $editorialArticleMeta && $editorialArticleMeta.hasCompetingInterests)}
+				{if $showCiFallback || ($editorialArticleMeta && ($editorialArticleMeta.rights || $editorialArticleMeta.coverage || $editorialArticleMeta.source))}
+					<section class="item declarations space-y-4 border-t border-rule pt-5 sm:pt-7">
+						<h2 class="editorial-toc-heading label font-serif text-2xl font-medium text-ink">
+							{translate key="plugins.themes.editorial.article.declarations"}
+						</h2>
+
+						{if $showCiFallback}
+							<div class="rounded-2xl border border-rule bg-paper-2/50 p-3.5 sm:p-5 space-y-2.5">
+								<h3 class="font-mono text-xs font-semibold uppercase tracking-widest text-ink-3">
+									{translate key="author.competingInterests"}
+								</h3>
+								<ul class="space-y-2 text-sm text-ink-2">
+									{foreach from=$publication->getData('authors') item=author}
+										{assign var="aId" value=$author->getId()}
+										{assign var="aCi" value=$editorialAuthorMeta[$aId].competingInterests|default:""}
+										{if $aCi}
+											<li>
+												<span class="font-semibold text-ink">{$author->getFullName()|escape}:</span>
+												<span class="editorial-prose text-sm text-ink-2">{$aCi|strip_unsafe_html}</span>
+											</li>
+										{/if}
+									{/foreach}
+								</ul>
+							</div>
+						{/if}
+
+						{if $editorialArticleMeta && ($editorialArticleMeta.rights || $editorialArticleMeta.coverage || $editorialArticleMeta.source)}
+							<dl class="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
+								{if $editorialArticleMeta.rights}
+									<div class="rounded-xl border border-rule bg-paper-2/40 p-3.5 space-y-1">
+										<dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="submission.rights"}</dt>
+										<dd class="text-ink-2">{$editorialArticleMeta.rights|escape}</dd>
+									</div>
+								{/if}
+								{if $editorialArticleMeta.coverage}
+									<div class="rounded-xl border border-rule bg-paper-2/40 p-3.5 space-y-1">
+										<dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="manager.setup.metadata.coverage"}</dt>
+										<dd class="text-ink-2">{$editorialArticleMeta.coverage|escape}</dd>
+									</div>
+								{/if}
+								{if $editorialArticleMeta.source}
+									<div class="rounded-xl border border-rule bg-paper-2/40 p-3.5 space-y-1 sm:col-span-2">
+										<dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="submission.source"}</dt>
+										<dd class="text-ink-2 break-all">{$editorialArticleMeta.source|escape}</dd>
+									</div>
+								{/if}
+							</dl>
+						{/if}
 					</section>
 				{/if}
 
@@ -273,17 +405,26 @@
 				{* References *}
 				{if count($parsedCitations) || (string) $publication->getData('citationsRaw')}
 					<section class="item references space-y-3 sm:space-y-4 border-t border-rule pt-5 sm:pt-7">
-						<h2 class="editorial-toc-heading label font-serif text-2xl font-medium text-ink">
-							{translate key="submission.citations"}
-						</h2>
-						<div class="value rounded-2xl border border-rule bg-paper-2/40 p-3.5 sm:p-6 space-y-3 text-sm leading-relaxed text-ink-2">
+						<div class="flex flex-wrap items-baseline justify-between gap-2">
+							<h2 class="editorial-toc-heading label font-serif text-2xl font-medium text-ink">
+								{translate key="submission.citations"}
+							</h2>
+							{if $editorialArticleMeta && $editorialArticleMeta.referenceCount > 0}
+								<span class="font-mono text-xs text-ink-3">
+									{translate key="plugins.themes.editorial.article.referencesCount" count=$editorialArticleMeta.referenceCount total=$editorialArticleMeta.referenceCount}
+								</span>
+							{/if}
+						</div>
+						<div class="value rounded-2xl border border-rule bg-paper-2/40 p-3.5 sm:p-6 text-sm leading-relaxed text-ink-2">
 							{if count($parsedCitations)}
-								{foreach from=$parsedCitations item="parsedCitation"}
-									<p class="border-b border-rule/60 pb-2.5 last:border-b-0 last:pb-0">
-										{$parsedCitation->getCitationWithLinks()|strip_unsafe_html}
-										{call_hook name="Templates::Article::Details::Reference" citation=$parsedCitation}
-									</p>
-								{/foreach}
+								<ol class="list-decimal pl-5 space-y-3">
+									{foreach from=$parsedCitations item="parsedCitation"}
+										<li class="border-b border-rule/60 pb-2.5 last:border-b-0 last:pb-0 pl-1">
+											{$parsedCitation->getCitationWithLinks()|strip_unsafe_html}
+											{call_hook name="Templates::Article::Details::Reference" citation=$parsedCitation}
+										</li>
+									{/foreach}
+								</ol>
 							{else}
 								<div class="space-y-2">
 									{$publication->getData('citationsRaw')|escape|nl2br}
@@ -319,7 +460,7 @@
 						{/if}
 
 						<div class="grid grid-cols-2 gap-2 pt-1">
-							<button type="button" data-editorial-cite-btn class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rule-2 bg-paper px-3 py-2 text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer">
+							<button type="button" data-editorial-cite-btn{if !$editorialHasCsl && $editorialFallbackCitation} aria-expanded="false" aria-controls="editorialFallbackCiteBox"{/if} class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-rule-2 bg-paper px-3 py-2 text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer">
 								<span>&ldquo;&rdquo;</span>
 								<span>{translate key="plugins.themes.editorial.citeArticle"}</span>
 							</button>
@@ -328,6 +469,28 @@
 								<span data-share-label>{translate key="plugins.themes.editorial.shareArticle"}</span>
 							</button>
 						</div>
+
+						{if !$editorialHasCsl && $editorialFallbackCitation}
+							<div id="editorialFallbackCiteBox" data-editorial-fallback-cite="{$editorialFallbackCitation.payload|escape}" class="hidden rounded-xl border border-rule bg-paper p-3 space-y-2.5">
+								<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">
+									{translate key="plugins.themes.editorial.article.howToCite"}
+								</div>
+								<p id="editorialFallbackCitationText" class="text-xs leading-relaxed text-ink-2 select-all">
+									{$editorialFallbackCitation.formatted|escape}
+								</p>
+								<div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+									<button type="button" data-editorial-copy-fallback data-copy-label="{translate|escape key="plugins.themes.editorial.copyCitation"}" data-copied-label="{translate|escape key="plugins.themes.editorial.copied"}" class="rounded-md border border-rule-2 bg-paper-2 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-accent-deep hover:border-accent cursor-pointer">
+										{translate key="plugins.themes.editorial.copyCitation"}
+									</button>
+									<button type="button" data-editorial-download-cite="ris" class="rounded-md border border-rule-2 bg-paper-2 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-ink-2 hover:border-ink cursor-pointer">
+										RIS
+									</button>
+									<button type="button" data-editorial-download-cite="bib" class="rounded-md border border-rule-2 bg-paper-2 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-ink-2 hover:border-ink cursor-pointer">
+										BibTeX
+									</button>
+								</div>
+							</div>
+						{/if}
 
 						{if $supplementaryGalleys}
 							<div class="item galleys space-y-2.5 border-t border-rule pt-4">
@@ -380,6 +543,32 @@
 									</dt>
 									<dd class="value font-mono text-xs break-all">
 										<a href="{$doiUrl}" class="text-accent-deep hover:underline">{$doiUrl}</a>
+									</dd>
+								</div>
+							{/if}
+
+							{if $editorialShowArticleTimeline && $editorialArticleTimeline && $editorialArticleTimeline.submitted}
+								<div class="item timeline py-3 space-y-1">
+									<dt class="label font-mono text-[11px] uppercase tracking-wider text-ink-3">
+										{translate key="plugins.themes.editorial.article.provenance"}
+									</dt>
+									<dd class="value space-y-1 text-xs text-ink-2">
+										<div class="flex justify-between gap-2">
+											<span class="text-ink-3">{translate key="plugins.themes.editorial.article.received"}</span>
+											<span class="font-mono text-ink">{$editorialArticleTimeline.submitted|date_format:$dateFormatShort}</span>
+										</div>
+										{if $editorialArticleTimeline.accepted}
+											<div class="flex justify-between gap-2">
+												<span class="text-ink-3">{translate key="plugins.themes.editorial.article.accepted"}</span>
+												<span class="font-mono text-ink">{$editorialArticleTimeline.accepted|date_format:$dateFormatShort}</span>
+											</div>
+										{/if}
+										{if $datePublished}
+											<div class="flex justify-between gap-2">
+												<span class="text-ink-3">{translate key="submissions.published"}</span>
+												<span class="font-mono text-ink">{$datePublished|date_format:$dateFormatShort}</span>
+											</div>
+										{/if}
 									</dd>
 								</div>
 							{/if}

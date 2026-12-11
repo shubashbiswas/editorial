@@ -44,10 +44,10 @@
 
 			<div class="space-y-2.5 border-t border-paper/15 pt-4 font-mono text-[11px] uppercase tracking-[0.1em] text-paper/65">
 				<div class="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-					<a href="{url page="index" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="text-paper/85 hover:text-paper transition-colors">&larr; {translate key="navigation.home"}</a>
+					<a href="{if $currentContext}{url context=$currentContext->getPath() router=PKP\core\PKPApplication::ROUTE_PAGE}{else}{url context="index" router=PKP\core\PKPApplication::ROUTE_PAGE}{/if}" class="text-paper/85 hover:text-paper transition-colors">&larr; {translate key="navigation.home"}</a>
 					<a href="{url page="login" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="text-paper/85 hover:text-paper transition-colors">{translate key="user.login"}</a>
 				</div>
-				<div class="text-paper/45">{translate key="plugins.themes.editorial.openAccess"} &middot; {translate key="plugins.themes.editorial.peerReviewed"}</div>
+				<div class="text-paper/45">{$editorialAccessLabel|default:"Open Access"|escape} &middot; {$editorialReviewLabel|default:"Peer Reviewed"|escape}</div>
 			</div>
 		</aside>
 

@@ -50,7 +50,7 @@
 		{else}
 			{* Archive Controls Bar (Count, Grid/List toggle, Year Filter) *}
 			<div data-editorial-archive-controls class="mb-5 sm:mb-8 flex flex-wrap items-center justify-between gap-3 sm:gap-4 border-y border-rule py-3 sm:py-4 font-mono text-[11px] uppercase tracking-[0.12em]">
-				<div class="text-ink-3" data-editorial-archive-count data-singular="issue" data-plural="issues">
+				<div class="text-ink-3" data-editorial-archive-count data-singular="{translate|escape key="plugins.themes.editorial.issueSingular"}" data-plural="{translate|escape key="plugins.themes.editorial.issuePlural"}">
 					{if $total}
 						{translate key="common.pagination" start=$showingStart end=$showingEnd total=$total}
 					{else}

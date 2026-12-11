@@ -11,7 +11,15 @@
 {/strip}
 <!DOCTYPE html>
 <html lang="{$currentLocale|replace:"_":"-"}" xml:lang="{$currentLocale|replace:"_":"-"}" data-palette="{$editorialPalette|escape|default:"navy"}" data-color-mode="{$editorialColorMode|escape|default:"light"}">
-{if !$pageTitleTranslated}{capture assign="pageTitleTranslated"}{translate key=$pageTitle}{/capture}{/if}
+{if !$pageTitleTranslated}
+	{if $pageTitle}
+		{capture assign="pageTitleTranslated"}{translate key=$pageTitle}{/capture}
+	{elseif $currentContext}
+		{assign var="pageTitleTranslated" value=$currentContext->getLocalizedName()}
+	{else}
+		{assign var="pageTitleTranslated" value=$siteTitle|default:$applicationName}
+	{/if}
+{/if}
 {include file="frontend/components/headerHead.tpl"}
 <body class="min-h-screen flex flex-col bg-paper text-ink pkp_page_{$requestedPage|escape|default:"index"} pkp_op_{$requestedOp|escape|default:"index"}{if $showingLogo} has_site_logo{/if}" dir="{$currentLocaleLangDir|escape|default:"ltr"}">
 
@@ -25,7 +33,7 @@
 				<div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-paper/85">
 					<span class="inline-flex items-center gap-2">
 						<span class="editorial-util-dot shrink-0" aria-hidden="true"></span>
-						<span>{translate key="plugins.themes.editorial.openAccess"} &middot; {translate key="plugins.themes.editorial.peerReviewed"}</span>
+						<span>{$editorialAccessLabel|default:"Open Access"|escape} &middot; {$editorialReviewLabel|default:"Peer Reviewed"|escape}</span>
 					</span>
 					{if $currentContext}
 						{if $currentContext->getData('printIssn')}
@@ -71,9 +79,13 @@
 							{/if}
 						</h1>
 					{/if}
-					{capture assign="homeUrl"}
-						{url page="index" router=PKP\core\PKPApplication::ROUTE_PAGE}
-					{/capture}
+					{capture assign="homeUrl"}{strip}
+						{if $currentContext}
+							{url context=$currentContext->getPath() router=PKP\core\PKPApplication::ROUTE_PAGE}
+						{else}
+							{url context="index" router=PKP\core\PKPApplication::ROUTE_PAGE}
+						{/if}
+					{/strip}{/capture}
 					{capture assign="brandTitle"}
 						{if $currentContext}
 							{$currentContext->getLocalizedAcronym()|default:$currentContext->getLocalizedName()|escape}
@@ -226,6 +238,7 @@
 
 		{if $isFullWidth}
 			{assign var=hasSidebar value=0}
+			{assign var="editorialIsFullWidth" value=true scope="parent"}
 		{/if}
 		<div class="pkp_structure_content flex-1{if $hasSidebar} has_sidebar{/if}{if $isFullWidth} is-full-width w-full{/if}">
 			<div class="pkp_structure_main" role="main">

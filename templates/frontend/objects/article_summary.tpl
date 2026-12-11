@@ -53,13 +53,26 @@
 
 		{assign var=submissionPages value=$publication->getData('pages')}
 		{assign var=submissionDatePublished value=$publication->getData('datePublished')}
-		{if $showAuthor || ($submissionDatePublished && $showDatePublished)}
+		{assign var=summaryDoiObject value=$publication->getData('doiObject')}
+		{assign var=summaryIsOa value=($currentContext && ($currentContext->getSetting('publishingMode') == APP\journal\Journal::PUBLISHING_MODE_OPEN || $publication->getData('accessStatus') == APP\submission\Submission::ARTICLE_ACCESS_OPEN))}
+		{if $showAuthor || ($submissionDatePublished && $showDatePublished) || $summaryDoiObject || $summaryIsOa}
 			<div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
 				{if $showAuthor}
 					<span>{$publication->getAuthorString($authorUserGroups)|escape}</span>
 				{/if}
 				{if $showDatePublished && $submissionDatePublished}
 					<span class="font-mono text-xs text-ink-3">{$submissionDatePublished|date_format:$dateFormatShort}</span>
+				{/if}
+				{if $summaryIsOa && $currentContext->getSetting('publishingMode') != APP\journal\Journal::PUBLISHING_MODE_OPEN}
+					<span class="inline-flex items-center rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent-deep">
+						{translate key="plugins.themes.editorial.openAccess"}
+					</span>
+				{/if}
+				{if $summaryDoiObject}
+					{assign var=summaryDoiUrl value=$summaryDoiObject->getData('resolvingUrl')}
+					<a href="{$summaryDoiUrl|escape}" class="font-mono text-[11px] text-accent-deep hover:underline underline-offset-4 break-all">
+						doi:{$summaryDoiObject->getData('doi')|escape}
+					</a>
 				{/if}
 			</div>
 		{/if}

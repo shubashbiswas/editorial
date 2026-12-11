@@ -58,7 +58,7 @@
 					{if $currentContext && $currentContext->getData('onlineIssn')}
 						<span>eISSN {$currentContext->getData('onlineIssn')|escape}</span>
 					{/if}
-					<a href="{url page="index" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="text-paper/85 hover:text-paper transition-colors">&larr; {translate key="navigation.home"}</a>
+					<a href="{if $currentContext}{url context=$currentContext->getPath() router=PKP\core\PKPApplication::ROUTE_PAGE}{else}{url context="index" router=PKP\core\PKPApplication::ROUTE_PAGE}{/if}" class="text-paper/85 hover:text-paper transition-colors">&larr; {translate key="navigation.home"}</a>
 					{if $currentContext}
 						<a href="{url page="about" op="submissions" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="text-paper/85 hover:text-paper transition-colors">{translate key="about.submissions"}</a>
 					{/if}

@@ -355,6 +355,7 @@
 
   // ── 5. Article Cite & Share Rail Actions ──────────────────────
   const citeBtn = document.querySelector('[data-editorial-cite-btn]');
+  const fallbackCiteBox = document.querySelector('[data-editorial-fallback-cite]');
   if (citeBtn) {
     citeBtn.addEventListener('click', () => {
       const target = document.getElementById('citationOutput') || document.querySelector('.editorial-details-plugins .citation');
@@ -364,7 +365,94 @@
         if (fmtBtn && fmtBtn.getAttribute('aria-expanded') !== 'true') {
           fmtBtn.click();
         }
+        return;
       }
+      if (fallbackCiteBox) {
+        const isHidden = fallbackCiteBox.classList.toggle('hidden');
+        citeBtn.setAttribute('aria-expanded', String(!isHidden));
+      }
+    });
+  }
+
+  if (fallbackCiteBox) {
+    const copyFallbackBtn = fallbackCiteBox.querySelector('[data-editorial-copy-fallback]');
+    const fallbackTextEl = document.getElementById('editorialFallbackCitationText');
+    if (copyFallbackBtn && fallbackTextEl) {
+      const defaultTxt = copyFallbackBtn.getAttribute('data-copy-label') || 'Copy citation';
+      const copiedTxt = copyFallbackBtn.getAttribute('data-copied-label') || 'Copied';
+      copyFallbackBtn.addEventListener('click', async () => {
+        const txt = (fallbackTextEl.textContent || '').replace(/\s+/g, ' ').trim();
+        if (!txt) return;
+        try {
+          await navigator.clipboard.writeText(txt);
+          copyFallbackBtn.textContent = copiedTxt;
+          setTimeout(() => { copyFallbackBtn.textContent = defaultTxt; }, 2000);
+        } catch {
+          window.prompt(defaultTxt, txt);
+        }
+      });
+    }
+
+    const buildCitationFile = (format, meta) => {
+      const safeId = String(meta.id || 'article').replace(/[^a-zA-Z0-9_-]+/g, '-');
+      if (format === 'ris') {
+        const lines = [
+          'TY  - JOUR',
+          meta.title ? `TI  - ${meta.title}` : '',
+          ...(Array.isArray(meta.authors) ? meta.authors.map((a) => `AU  - ${a}`) : []),
+          meta.year ? `PY  - ${meta.year}` : '',
+          meta.datePublished ? `DA  - ${meta.datePublished.replace(/-/g, '/')}` : '',
+          meta.journal ? `JO  - ${meta.journal}` : '',
+          meta.volume ? `VL  - ${meta.volume}` : '',
+          meta.issue ? `IS  - ${meta.issue}` : '',
+          meta.pages ? `SP  - ${meta.pages}` : '',
+          meta.issn ? `SN  - ${meta.issn}` : '',
+          meta.doi ? `DO  - ${meta.doi}` : '',
+          meta.url ? `UR  - ${meta.url}` : '',
+          'ER  - ',
+        ].filter(Boolean);
+        return { filename: `${safeId}.ris`, mime: 'application/x-research-info-systems;charset=utf-8', content: `${lines.join('\r\n')}\r\n` };
+      }
+
+      const authorsBib = Array.isArray(meta.bibAuthors) && meta.bibAuthors.length
+        ? meta.bibAuthors.join(' and ')
+        : (meta.journal || '');
+      const bibFields = [
+        meta.title ? `  title = {${meta.title}}` : '',
+        authorsBib ? `  author = {${authorsBib}}` : '',
+        meta.journal ? `  journal = {${meta.journal}}` : '',
+        meta.year ? `  year = {${meta.year}}` : '',
+        meta.volume ? `  volume = {${meta.volume}}` : '',
+        meta.issue ? `  number = {${meta.issue}}` : '',
+        meta.pages ? `  pages = {${meta.pages}}` : '',
+        meta.doi ? `  doi = {${meta.doi}}` : '',
+        meta.url ? `  url = {${meta.url}}` : '',
+      ].filter(Boolean);
+      const bib = `@article{editorial_${safeId},\n${bibFields.join(',\n')}\n}\n`;
+      return { filename: `${safeId}.bib`, mime: 'application/x-bibtex;charset=utf-8', content: bib };
+    };
+
+    fallbackCiteBox.querySelectorAll('[data-editorial-download-cite]').forEach((dlBtn) => {
+      dlBtn.addEventListener('click', () => {
+        const format = dlBtn.getAttribute('data-editorial-download-cite');
+        const raw = fallbackCiteBox.getAttribute('data-editorial-fallback-cite');
+        if (!format || !raw) return;
+        try {
+          const meta = JSON.parse(raw);
+          const file = buildCitationFile(format, meta);
+          const blob = new Blob([file.content], { type: file.mime });
+          const blobUrl = URL.createObjectURL(blob);
+          const anchor = document.createElement('a');
+          anchor.href = blobUrl;
+          anchor.download = file.filename;
+          document.body.appendChild(anchor);
+          anchor.click();
+          anchor.remove();
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+        } catch {
+          // Ignore malformed fallback payload
+        }
+      });
     });
   }
 
@@ -571,5 +659,32 @@
     if (darkMedia && typeof darkMedia.addEventListener === 'function') {
       darkMedia.addEventListener('change', syncThemeButton);
     }
+  }
+
+  // ── 11. Site-Level Recent Publications Filter ─────────────────
+  const siteFilterBar = document.querySelector('[data-editorial-site-filter]');
+  if (siteFilterBar) {
+    const filterButtons = Array.from(siteFilterBar.querySelectorAll('[data-journal-filter]'));
+    const articleCards = Array.from(document.querySelectorAll('[data-editorial-site-article]'));
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.getAttribute('data-journal-filter') || 'all';
+        filterButtons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('bg-ink', active);
+          b.classList.toggle('text-paper', active);
+          b.classList.toggle('border-ink', active);
+          b.classList.toggle('bg-paper', !active);
+          b.classList.toggle('text-ink-2', !active);
+          b.classList.toggle('border-rule-2', !active);
+          b.setAttribute('aria-pressed', String(active));
+        });
+        articleCards.forEach((card) => {
+          const cardJournal = card.getAttribute('data-journal-path') || '';
+          card.classList.toggle('hidden', selected !== 'all' && cardJournal !== selected);
+        });
+      });
+    });
   }
 })();

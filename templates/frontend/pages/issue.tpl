@@ -3,7 +3,11 @@
  *
  * Editorial Tailwind v4 single issue / current issue landing page.
  *}
-{include file="frontend/components/header.tpl" pageTitleTranslated=$issueIdentification isFullWidth=true}
+{if $issue}
+	{include file="frontend/components/header.tpl" pageTitleTranslated=$issueIdentification isFullWidth=true}
+{else}
+	{include file="frontend/components/header.tpl" pageTitle="current.noCurrentIssue" isFullWidth=true}
+{/if}
 
 <div class="page page_issue bg-paper">
 

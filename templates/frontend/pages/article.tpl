@@ -3,7 +3,8 @@
  *
  * Editorial Tailwind v4 full-width article landing page with reading progress bar.
  *}
-{include file="frontend/components/header.tpl" pageTitleTranslated=$article->getCurrentPublication()->getLocalizedFullTitle(null, 'html')|strip_unsafe_html isFullWidth=true}
+{assign var="editorialPageTitle" value=$publication|default:$article->getCurrentPublication()}
+{include file="frontend/components/header.tpl" pageTitleTranslated=$editorialPageTitle->getLocalizedFullTitle(null, 'text') isFullWidth=true}
 
 <div class="editorial-art-progress" aria-hidden="true">
 	<div class="editorial-art-progress-bar" id="editorialArtBar"></div>

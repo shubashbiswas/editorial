@@ -82,6 +82,9 @@
 							{translate key="plugins.themes.editorial.onThisPage"}
 						</div>
 						<ul class="space-y-1 text-sm">
+							{if $editorialShowPolicySummary && $editorialPolicy}
+								<li><a href="#complianceSummary" class="block py-1.5 text-ink-2 hover:text-accent-deep transition-colors">{translate key="plugins.themes.editorial.policy.preSubmitTitle"}</a></li>
+							{/if}
 							{if $currentContext->getLocalizedData('authorGuidelines')}
 								<li><a href="#authorGuidelines" class="block py-1.5 text-ink-2 hover:text-accent-deep transition-colors">{translate key="about.authorGuidelines"}</a></li>
 							{/if}
@@ -102,8 +105,55 @@
 				</div>
 			</aside>
 
-			{* Right Main Column: Guidelines, Checklist, Sections, Copyright, Privacy *}
+			{* Right Main Column: Compliance Summary, Guidelines, Checklist, Sections, Copyright, Privacy *}
 			<div class="min-w-0 space-y-5 sm:space-y-8">
+
+				{if $editorialShowPolicySummary && $editorialPolicy}
+					<section class="editorial-scroll-target rounded-2xl border border-rule bg-paper-2/50 p-3.5 sm:p-6 space-y-4" id="complianceSummary">
+						<div class="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-3">
+							<h2 class="font-serif text-xl sm:text-2xl font-medium text-ink">
+								{translate key="plugins.themes.editorial.policy.preSubmitTitle"}
+							</h2>
+							<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="publication-ethics"}" class="font-mono text-xs uppercase tracking-wider text-accent-deep hover:underline underline-offset-4">
+								{translate key="plugins.themes.editorial.policy.ethicsNav"} &rarr;
+							</a>
+						</div>
+						<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
+							<div class="rounded-xl border border-rule bg-paper p-3 space-y-1">
+								<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.reviewMethod"}</div>
+								<div class="font-medium text-ink">{$editorialPolicy.reviewBadgeLabel|escape}</div>
+							</div>
+							<div class="rounded-xl border border-rule bg-paper p-3 space-y-1">
+								<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="about.authorFees"}</div>
+								<div class="font-medium text-ink">{$editorialPolicy.apcSummary|escape}</div>
+							</div>
+							{if $editorialPolicy.copyrightHolderLabel || $editorialPolicy.licenseUrl}
+								<div class="rounded-xl border border-rule bg-paper p-3 space-y-1">
+									<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="submission.license"}</div>
+									<div class="font-medium text-ink">
+										{if $editorialPolicy.copyrightHolderLabel}{$editorialPolicy.copyrightHolderLabel|escape}{/if}
+										{if $editorialPolicy.licenseUrl}
+											<a href="{$editorialPolicy.licenseUrl|escape}" target="_blank" rel="noopener" class="ml-1 font-mono text-xs text-accent-deep hover:underline">&nearr;</a>
+										{/if}
+									</div>
+								</div>
+							{/if}
+							<div class="rounded-xl border border-rule bg-paper p-3 space-y-1">
+								<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.disclosures"}</div>
+								<div class="text-xs text-ink-2">
+									{if $editorialPolicy.requireAuthorCi}
+										{translate key="plugins.themes.editorial.policy.ciRequiredBadge"}
+									{else}
+										{translate key="plugins.themes.editorial.policy.ciEncouraged"}
+									{/if}
+									{if $editorialPolicy.dataAvailabilitySetting && $editorialPolicy.dataAvailabilitySetting != '0'}
+										&middot; {translate key="submission.dataAvailability"}
+									{/if}
+								</div>
+							</div>
+						</div>
+					</section>
+				{/if}
 
 				{if $currentContext->getLocalizedData('authorGuidelines')}
 					<section class="author_guidelines editorial-scroll-target rounded-2xl border border-rule bg-paper-2/40 p-3.5 sm:p-8 space-y-3.5 sm:space-y-4" id="authorGuidelines">

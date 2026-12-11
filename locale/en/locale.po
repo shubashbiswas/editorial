@@ -16,7 +16,7 @@ msgid "plugins.themes.editorial.name"
 msgstr "Editorial Tailwind Theme"
 
 msgid "plugins.themes.editorial.description"
-msgstr "A modern Tailwind v4 editorial journal theme featuring an asymmetric hero, indexing marquee, split issue layout, and configurable per-journal palettes."
+msgstr "A modern Tailwind v4 editorial theme for journals and multi-journal publishing houses, featuring an asymmetric hero, indexing marquee, split issue layout, and configurable palettes."
 
 msgid "plugins.themes.editorial.option.palette.label"
 msgstr "Color Palette"
@@ -40,19 +40,19 @@ msgid "plugins.themes.editorial.option.heroHeadline.label"
 msgstr "Hero Headline (Optional)"
 
 msgid "plugins.themes.editorial.option.heroHeadline.description"
-msgstr "Custom headline shown in the homepage hero section. Leave blank to display the journal name."
+msgstr "Custom headline shown in the homepage hero section. Leave blank to display the journal or publisher name."
 
 msgid "plugins.themes.editorial.option.showStatsStrip.label"
 msgstr "Editorial Highlights Strip"
 
 msgid "plugins.themes.editorial.option.showStatsStrip.option"
-msgstr "Show the 4-column summary strip below the hero on the journal homepage."
+msgstr "Show the 4-column summary strip below the hero on the homepage."
 
 msgid "plugins.themes.editorial.option.indexingList.label"
 msgstr "Indexing & Preservation Services"
 
 msgid "plugins.themes.editorial.option.indexingList.description"
-msgstr "Comma-separated list of indexers and preservation networks shown in the strip below the hero."
+msgstr "Comma-separated list of indexers and preservation networks shown below the hero and in the footer. Optionally use 'Label | URL' to link directly to registry records (e.g., DOAJ | https://doaj.org/...). Active OAI-PMH, LOCKSS, CLOCKSS, and PKP PN links are added automatically."
 
 msgid "plugins.themes.editorial.openAccess"
 msgstr "Open Access"
@@ -296,3 +296,290 @@ msgstr "Switch to dark mode"
 
 msgid "plugins.themes.editorial.switchToLight"
 msgstr "Switch to light mode"
+
+msgid "plugins.themes.editorial.site.publishingHouse"
+msgstr "Publishing House"
+
+msgid "plugins.themes.editorial.site.activeJournals"
+msgstr "Active Journals"
+
+msgid "plugins.themes.editorial.site.activeJournalsCount"
+msgid_plural "plugins.themes.editorial.site.activeJournalsCountPlural"
+msgstr[0] "{$total} active journal"
+msgstr[1] "{$total} active journals"
+
+msgid "plugins.themes.editorial.site.exploreJournals"
+msgstr "Explore Journals"
+
+msgid "plugins.themes.editorial.site.searchAllJournals"
+msgstr "Search All Journals"
+
+msgid "plugins.themes.editorial.site.publisherCatalog"
+msgstr "Publisher Catalog"
+
+msgid "plugins.themes.editorial.site.currentIssueLabel"
+msgstr "Current Issue"
+
+msgid "plugins.themes.editorial.site.discoverResearch"
+msgstr "Discover Research"
+
+msgid "plugins.themes.editorial.site.discoverResearchDesc"
+msgstr "Search across every published volume, issue, and peer-reviewed article across our journals."
+
+msgid "plugins.themes.editorial.site.editorialCommunity"
+msgstr "Editorial Community"
+
+msgid "plugins.themes.editorial.site.editorialCommunityDesc"
+msgstr "Sign in to manage submissions and peer reviews, or create an account across our publishing house."
+
+msgid "plugins.themes.editorial.site.contactPublisher"
+msgstr "Publisher Contact"
+
+msgid "plugins.themes.editorial.site.journalPortfolio"
+msgstr "Journal Portfolio"
+
+msgid "plugins.themes.editorial.site.latestResearch"
+msgstr "Latest Research"
+
+msgid "plugins.themes.editorial.site.recentPublications"
+msgstr "Recent Publications"
+
+msgid "plugins.themes.editorial.site.allJournals"
+msgstr "All Journals"
+
+msgid "plugins.themes.editorial.site.heroSearchPlaceholder"
+msgstr "Search articles, authors, or topics across all journals..."
+
+msgid "plugins.themes.editorial.option.showPolicySummary.label"
+msgstr "DOAJ / Scopus Governance & Policy Sections"
+
+msgid "plugins.themes.editorial.option.showPolicySummary.option"
+msgstr "Display structured journal governance, peer review, fee transparency, ethics, and archiving sections on About and Submissions pages."
+
+msgid "plugins.themes.editorial.option.ethicsStatement.label"
+msgstr "Publication Ethics & Integrity Statement (Optional)"
+
+msgid "plugins.themes.editorial.option.ethicsStatement.description"
+msgstr "Optional statement covering COPE ethics, plagiarism screening, corrections/retractions, and AI use policy shown on the About page."
+
+msgid "plugins.themes.editorial.option.apcStatement.label"
+msgstr "Article Processing Charge (APC) Note (Optional)"
+
+msgid "plugins.themes.editorial.option.apcStatement.description"
+msgstr "Optional fee or waiver statement. Leave blank to auto-detect from journal payment settings (explicitly showing Diamond OA when no fees apply)."
+
+msgid "plugins.themes.editorial.option.showArticleTimeline.label"
+msgstr "Article Provenance Timeline"
+
+msgid "plugins.themes.editorial.option.showArticleTimeline.option"
+msgstr "Display Received, Accepted, and Published dates on article landing pages when available."
+
+msgid "plugins.themes.editorial.option.showEditorialMetrics.label"
+msgstr "Editorial Turnaround Metrics"
+
+msgid "plugins.themes.editorial.option.showEditorialMetrics.option"
+msgstr "Show cached acceptance rate and peer-review turnaround summary on the About page when Publication Facts Label (PFL) is not active."
+
+msgid "plugins.themes.editorial.delayedOpenAccess"
+msgstr "Delayed Open Access"
+
+msgid "plugins.themes.editorial.subscriptionAccess"
+msgstr "Subscription Access"
+
+msgid "plugins.themes.editorial.onlineArchive"
+msgstr "Scholarly Archive"
+
+msgid "plugins.themes.editorial.reviewMode.doubleAnonymous"
+msgstr "Double-Anonymous Peer Review"
+
+msgid "plugins.themes.editorial.reviewMode.anonymous"
+msgstr "Anonymous Peer Review"
+
+msgid "plugins.themes.editorial.reviewMode.open"
+msgstr "Open Peer Review"
+
+msgid "plugins.themes.editorial.authorRoleFeatureDynamic"
+msgstr "{$reviewMethod} with structured editorial evaluation"
+
+msgid "plugins.themes.editorial.issueSingular"
+msgstr "issue"
+
+msgid "plugins.themes.editorial.issuePlural"
+msgstr "issues"
+
+msgid "plugins.themes.editorial.masthead.activeMembers"
+msgstr "Active Editorial Members"
+
+msgid "plugins.themes.editorial.masthead.countriesRepresented"
+msgstr "Countries Represented"
+
+msgid "plugins.themes.editorial.masthead.profileBio"
+msgstr "Biography & Profile"
+
+msgid "plugins.themes.editorial.policy.ethicsNav"
+msgstr "Ethics & Policies"
+
+msgid "plugins.themes.editorial.policy.openAccessNav"
+msgstr "Open Access & Licensing"
+
+msgid "plugins.themes.editorial.policy.archivingNav"
+msgstr "Archiving & Preservation"
+
+msgid "plugins.themes.editorial.policy.governanceEyebrow"
+msgstr "Governance & Transparency"
+
+msgid "plugins.themes.editorial.policy.identityTitle"
+msgstr "Journal Identity & Publishing Details"
+
+msgid "plugins.themes.editorial.policy.journalTitle"
+msgstr "Journal Title"
+
+msgid "plugins.themes.editorial.policy.accessModel"
+msgstr "Access Model"
+
+msgid "plugins.themes.editorial.policy.access.immediateOa"
+msgstr "This journal provides immediate open access to its content on the principle that making research freely available to the public supports a greater global exchange of knowledge."
+
+msgid "plugins.themes.editorial.policy.access.delayedOa"
+msgstr "Published content becomes freely accessible via delayed open access {$months} months after initial publication."
+
+msgid "plugins.themes.editorial.policy.access.subscription"
+msgstr "Full-text access is managed through journal subscriptions, institutional access, or individual article access."
+
+msgid "plugins.themes.editorial.policy.access.archive"
+msgstr "This site serves as an archival scholarly repository for the journal."
+
+msgid "plugins.themes.editorial.policy.reviewMethod"
+msgstr "Peer Review Model"
+
+msgid "plugins.themes.editorial.policy.minReviewers"
+msgstr "Minimum Reviewers"
+
+msgid "plugins.themes.editorial.policy.reviewersPerSubmission"
+msgid_plural "plugins.themes.editorial.policy.reviewersPerSubmissionPlural"
+msgstr[0] "{$total} reviewer per submission"
+msgstr[1] "{$total} reviewers per submission"
+
+msgid "plugins.themes.editorial.policy.targetReviewTime"
+msgstr "Target Review Time"
+
+msgid "plugins.themes.editorial.policy.weeksCount"
+msgid_plural "plugins.themes.editorial.policy.weeksCountPlural"
+msgstr[0] "{$total} week"
+msgstr[1] "{$total} weeks"
+
+msgid "plugins.themes.editorial.policy.acceptanceRate"
+msgstr "Acceptance Rate"
+
+msgid "plugins.themes.editorial.policy.avgDaysToPublish"
+msgstr "Avg. Submission to Publication"
+
+msgid "plugins.themes.editorial.policy.days"
+msgstr "days"
+
+msgid "plugins.themes.editorial.policy.avgReviewers"
+msgstr "Avg. Reviewers / Article"
+
+msgid "plugins.themes.editorial.policy.openAccessTitle"
+msgstr "Open Access, Licensing & Copyright"
+
+msgid "plugins.themes.editorial.policy.copyright.authorRetains"
+msgstr "Authors retain copyright without restrictions"
+
+msgid "plugins.themes.editorial.policy.copyright.journalRetains"
+msgstr "Copyright held by {$journal}"
+
+msgid "plugins.themes.editorial.policy.copyright.other"
+msgstr "Custom copyright assignment"
+
+msgid "plugins.themes.editorial.policy.apc.diamondOa"
+msgstr "No Article Processing Charges (APCs) and no submission fees are charged to authors (Diamond Open Access)."
+
+msgid "plugins.themes.editorial.policy.apc.noFees"
+msgstr "No author submission or publication fees are charged by this journal."
+
+msgid "plugins.themes.editorial.policy.apc.submissionFee"
+msgstr "Submission fee: {$amount}"
+
+msgid "plugins.themes.editorial.policy.apc.publicationFee"
+msgstr "Publication fee (APC): {$amount}"
+
+msgid "plugins.themes.editorial.policy.apc.zeroFeeBadge"
+msgstr "No Author Fees"
+
+msgid "plugins.themes.editorial.policy.ethicsTitle"
+msgstr "Publication Ethics & Integrity"
+
+msgid "plugins.themes.editorial.policy.ethicsDefault"
+msgstr "The journal upholds rigorous editorial independence, fair peer review, authorship transparency, and responsible correction or retraction practices aligned with international scholarly publishing ethics."
+
+msgid "plugins.themes.editorial.policy.ciRequiredBadge"
+msgstr "Competing Interests Disclosure Required"
+
+msgid "plugins.themes.editorial.policy.ciEncouraged"
+msgstr "Competing interests disclosure"
+
+msgid "plugins.themes.editorial.policy.archivingTitle"
+msgstr "Digital Preservation & Indexing"
+
+msgid "plugins.themes.editorial.policy.preservationNetworks"
+msgstr "Long-Term Preservation"
+
+msgid "plugins.themes.editorial.policy.preservationStandard"
+msgstr "Configured archival and backup policies are maintained by the publisher."
+
+msgid "plugins.themes.editorial.policy.metadataHarvesting"
+msgstr "Metadata Harvesting"
+
+msgid "plugins.themes.editorial.policy.oaiDesc"
+msgstr "Standardized bibliographic metadata is exposed via the OAI-PMH 2.0 endpoint for academic harvesters and indexers:"
+
+msgid "plugins.themes.editorial.policy.preSubmitTitle"
+msgstr "Editorial & Fee Summary"
+
+msgid "plugins.themes.editorial.policy.disclosures"
+msgstr "Required Disclosures"
+
+msgid "plugins.themes.editorial.article.corresponding"
+msgstr "Corresponding"
+
+msgid "plugins.themes.editorial.article.provenance"
+msgstr "Article History"
+
+msgid "plugins.themes.editorial.article.received"
+msgstr "Received"
+
+msgid "plugins.themes.editorial.article.accepted"
+msgstr "Accepted"
+
+msgid "plugins.themes.editorial.article.declarations"
+msgstr "Declarations & Rights"
+
+msgid "plugins.themes.editorial.article.referencesCount"
+msgid_plural "plugins.themes.editorial.article.referencesCountPlural"
+msgstr[0] "{$total} reference"
+msgstr[1] "{$total} references"
+
+msgid "plugins.themes.editorial.article.howToCite"
+msgstr "Suggested Citation"
+
+msgid "plugins.themes.editorial.seo.archiveDesc"
+msgstr "Browse published volumes and back issues in the {$journal} archive."
+
+msgid "plugins.themes.editorial.seo.mastheadDesc"
+msgstr "Editorial board members, institutional affiliations, and peer reviewers for {$journal}."
+
+msgid "plugins.themes.editorial.seo.contactDesc"
+msgstr "Editorial office, principal contact, and technical support details for {$journal}."
+
+msgid "plugins.themes.editorial.seo.ojsDesc"
+msgstr "Publishing platform, open scholarly infrastructure, and OJS information for {$journal}."
+
+msgid "plugins.themes.editorial.seo.announcementsDesc"
+msgstr "Calls for papers, editorial updates, and official announcements from {$journal}."
+
+msgid "plugins.themes.editorial.seo.loginDesc"
+msgstr "Sign in to your author, reviewer, or editorial account on {$journal}."
+
+msgid "plugins.themes.editorial.seo.registerDesc"
+msgstr "Create an author or reviewer account to submit manuscripts and collaborate with {$journal}."

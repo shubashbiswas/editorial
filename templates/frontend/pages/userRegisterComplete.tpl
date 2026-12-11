@@ -39,7 +39,7 @@
 					</a>
 				</li>
 				<li class="browse">
-					<a href="{url page="index"}" class="flex items-center justify-between rounded-xl border border-rule bg-paper px-4 py-3 text-sm font-medium text-ink hover:border-accent hover:text-accent-deep transition-colors">
+					<a href="{if $currentContext}{url context=$currentContext->getPath() router=PKP\core\PKPApplication::ROUTE_PAGE}{else}{url context="index" router=PKP\core\PKPApplication::ROUTE_PAGE}{/if}" class="flex items-center justify-between rounded-xl border border-rule bg-paper px-4 py-3 text-sm font-medium text-ink hover:border-accent hover:text-accent-deep transition-colors">
 						<span>{translate key="user.login.registrationComplete.continueBrowsing"}</span>
 						<span aria-hidden="true">&rarr;</span>
 					</a>

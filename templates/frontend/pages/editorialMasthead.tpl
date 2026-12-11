@@ -36,6 +36,41 @@
 
 			<div class="min-w-0 space-y-8 sm:space-y-12" data-editorial-toc-source>
 
+		{* Editorial Governance Overview Strip *}
+		{assign var="mastheadMemberCount" value=0}
+		{assign var="mastheadCountries" value=[]}
+		{foreach from=$mastheadRoles item="cntRole"}
+			{if array_key_exists($cntRole->id, $mastheadUsers)}
+				{foreach from=$mastheadUsers[$cntRole->id] item="cntMember"}
+					{assign var="mastheadMemberCount" value=$mastheadMemberCount+1}
+					{assign var="cntCode" value=$cntMember['user']->getCountry()|upper}
+					{if $cntCode && !in_array($cntCode, $mastheadCountries)}
+						{append var="mastheadCountries" value=$cntCode}
+					{/if}
+				{/foreach}
+			{/if}
+		{/foreach}
+		{if $mastheadMemberCount > 0}
+			<div class="grid grid-cols-1 gap-3 rounded-2xl border border-rule bg-paper-2/50 p-4 sm:grid-cols-3 sm:p-5">
+				<div>
+					<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.masthead.activeMembers"}</div>
+					<div class="mt-1 font-serif text-2xl font-medium text-ink">{$mastheadMemberCount}</div>
+				</div>
+				<div>
+					<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.masthead.countriesRepresented"}</div>
+					<div class="mt-1 font-serif text-2xl font-medium text-ink">{$mastheadCountries|@count|default:1}</div>
+				</div>
+				<div>
+					<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.reviewMethod"}</div>
+					<div class="mt-1 text-sm font-medium text-ink">
+						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="publication-ethics"}" class="text-accent-deep hover:underline">
+							{$editorialReviewLabel|default:{translate key="plugins.themes.editorial.peerReviewed"}|escape} &rarr;
+						</a>
+					</div>
+				</div>
+			</div>
+		{/if}
+
 		{foreach from=$mastheadRoles item="mastheadRole"}
 			{if array_key_exists($mastheadRole->id, $mastheadUsers)}
 				<section class="space-y-4 sm:space-y-6">
@@ -50,7 +85,12 @@
 
 					<ul class="user_listing grid grid-cols-[minmax(0,1fr)] gap-3.5 sm:gap-5 sm:grid-cols-2 xl:grid-cols-3" role="list">
 						{foreach from=$mastheadUsers[$mastheadRole->id] item="mastheadUser"}
-							{assign var="memberName" value=$mastheadUser['user']->getFullName()|trim}
+							{assign var="memberObj" value=$mastheadUser['user']}
+							{assign var="memberName" value=$memberObj->getFullName()|trim}
+							{assign var="memberCountryCode" value=$memberObj->getCountry()|upper}
+							{assign var="memberCountryName" value=$editorialCountries[$memberCountryCode]|default:$memberCountryCode}
+							{assign var="memberBio" value=$memberObj->getLocalizedData('biography')}
+							{assign var="memberUrl" value=$memberObj->getUrl()}
 							<li class="flex items-start gap-3 rounded-2xl border border-rule bg-paper-2/50 p-3.5 sm:gap-4 sm:p-5 transition-colors hover:border-rule-2 hover:bg-paper-2">
 								<div class="editorial-avatar" aria-hidden="true">
 									{$memberName|substr:0:1|upper|escape}
@@ -63,18 +103,43 @@
 									{/if}
 									<div class="name font-serif text-lg font-medium leading-snug text-ink">
 										{$memberName|escape}
-										{if $mastheadUser['user']->getData('orcid') && $mastheadUser['user']->hasVerifiedOrcid()}
+										{if $memberObj->getData('orcid') && $memberObj->hasVerifiedOrcid()}
 											<span class="orcid inline-block align-middle ml-1">
-												<a href="{$mastheadUser['user']->getData('orcid')|escape}" target="_blank" rel="noopener" aria-label="{translate|escape key="common.editorialHistory.page.orcidLink" name=$memberName}">
+												<a href="{$memberObj->getData('orcid')|escape}" target="_blank" rel="noopener" aria-label="{translate|escape key="common.editorialHistory.page.orcidLink" name=$memberName}">
 													{$orcidIcon}
 												</a>
 											</span>
 										{/if}
 									</div>
-									{if !empty($mastheadUser['user']->getLocalizedData('affiliation'))}
+									{if !empty($memberObj->getLocalizedData('affiliation')) || $memberCountryName}
 										<div class="affiliation text-xs leading-relaxed text-ink-3">
-											{$mastheadUser['user']->getLocalizedData('affiliation')|escape}
+											{if !empty($memberObj->getLocalizedData('affiliation'))}
+												<span>{$memberObj->getLocalizedData('affiliation')|escape}</span>
+											{/if}
+											{if !empty($memberObj->getLocalizedData('affiliation')) && $memberCountryName}
+												<span aria-hidden="true"> &middot; </span>
+											{/if}
+											{if $memberCountryName}
+												<span class="font-medium text-ink-2">{$memberCountryName|escape}</span>
+											{/if}
 										</div>
+									{/if}
+									{if $memberBio || $memberUrl}
+										<details class="pt-1 text-xs text-ink-2">
+											<summary class="cursor-pointer font-mono text-[10px] uppercase tracking-wider text-accent-deep hover:underline select-none">
+												{translate key="plugins.themes.editorial.masthead.profileBio"}
+											</summary>
+											<div class="mt-2 space-y-2 border-t border-rule pt-2">
+												{if $memberBio}
+													<div class="editorial-prose text-xs text-ink-2">{$memberBio|strip_unsafe_html}</div>
+												{/if}
+												{if $memberUrl}
+													<a href="{$memberUrl|escape}" target="_blank" rel="noopener" class="inline-block font-mono text-[11px] text-accent-deep hover:underline break-all">
+														{$memberUrl|escape} &nearr;
+													</a>
+												{/if}
+											</div>
+										</details>
 									{/if}
 								</div>
 							</li>
@@ -111,6 +176,8 @@
 				<ul class="user_listing grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-3" role="list">
 					{foreach from=$reviewers item="reviewer"}
 						{assign var="revName" value=$reviewer->getFullName()|trim}
+						{assign var="revCountryCode" value=$reviewer->getCountry()|upper}
+						{assign var="revCountryName" value=$editorialCountries[$revCountryCode]|default:$revCountryCode}
 						<li class="flex items-start gap-3.5 rounded-xl border border-rule bg-paper-2/40 p-4">
 							<div class="editorial-avatar !h-10 !w-10 !text-base" aria-hidden="true">
 								{$revName|substr:0:1|upper|escape}
@@ -118,7 +185,7 @@
 							<div class="min-w-0 flex-1 space-y-1">
 								<div class="name font-serif text-base font-medium leading-snug text-ink">
 									{$revName|escape}
-									{if $reviewer->getData('orcid') && $reviewer->getData('orcidAccessToken')}
+									{if $reviewer->getData('orcid') && $reviewer->hasVerifiedOrcid()}
 										<span class="orcid inline-block align-middle ml-1">
 											<a href="{$reviewer->getData('orcid')|escape}" target="_blank" rel="noopener" aria-label="{translate|escape key="common.editorialHistory.page.orcidLink" name=$revName}">
 												{$orcidIcon}
@@ -126,9 +193,17 @@
 										</span>
 									{/if}
 								</div>
-								{if !empty($reviewer->getLocalizedData('affiliation'))}
+								{if !empty($reviewer->getLocalizedData('affiliation')) || $revCountryName}
 									<div class="affiliation text-xs text-ink-3">
-										{$reviewer->getLocalizedData('affiliation')|escape}
+										{if !empty($reviewer->getLocalizedData('affiliation'))}
+											<span>{$reviewer->getLocalizedData('affiliation')|escape}</span>
+										{/if}
+										{if !empty($reviewer->getLocalizedData('affiliation')) && $revCountryName}
+											<span aria-hidden="true"> &middot; </span>
+										{/if}
+										{if $revCountryName}
+											<span>{$revCountryName|escape}</span>
+										{/if}
 									</div>
 								{/if}
 							</div>

@@ -4,6 +4,28 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.1.0] - 2026-12-11
+
+### Added
+- **DOAJ, Scopus & COPE Governance Framework**:
+  - New Theme Settings (`showPolicySummary`, `ethicsStatement`, `apcStatement`, `showArticleTimeline`, `showEditorialMetrics`) and structured, auto-TOC-indexed sections on `about.tpl` (`#journal-identity`, `#peer-review-policy`, `#open-access-licensing`, `#apc-fees`, `#publication-ethics`, `#archiving-indexing`) plus a pre-submission compliance summary card on `submissions.tpl`.
+  - Dynamic access-mode and peer-review-method detection (`publishingMode`, `delayedOpenAccessDuration`, `defaultReviewMode`), APC/Diamond OA fee transparency, copyright holder & CC license display, and clickable ISSN Portal, publisher URL, LOCKSS, CLOCKSS, PKP PN, and OAI-PMH links.
+  - `Label | URL` support in `indexingList` (backwards-compatible with plain labels) for clickable registry links in the homepage marquee and footer.
+- **Article Provenance, Disclosures & Fallback Citation Exporter**:
+  - Received (`dateSubmitted`), Accepted (`Decision::ACCEPT`), and Published timeline dates on `article_details.tpl` (guarded for back-issue imports), version badge & version-aware DOI handling, article type and Open Access badges.
+  - Corresponding author badge, author country/website links (preserving `<ul class="authors">` for `CreditPlugin` and `PflPlugin`), Funding & Supporting Agencies (`#funding-data`), Subjects/Disciplines, conditional Competing Interests & Rights fallback when `PflPlugin` is inactive, and numbered reference list with reference count.
+  - Client-side fallback citation box (`Copy`, `.ris`, `.bib`) in `js/main.js` when `CitationStyleLanguagePlugin` is disabled, plus DOI & Open Access indicators on `article_summary.tpl`.
+- **Editorial Masthead & Multi-Journal Publishing House**:
+  - Masthead overview strip (active member count, countries represented, peer-review model), member & reviewer countries, expandable biography/profile disclosures, and consistent `hasVerifiedOrcid()` checks in `editorialMasthead.tpl`.
+  - Multi-journal publishing house showcase on `indexSite.tpl` with inline cross-journal search, portfolio cover mosaic, journal directory cards, and filterable recent publications feed (`EditorialThemePlugin::computeSiteData()`).
+- **Site-Wide SEO, Canonical URLs, Open Graph & Schema.org JSON-LD**:
+  - `<meta name="description">`, `<link rel="canonical">` (with `noindex,follow` on filtered search queries), Open Graph (`og:*`), Twitter Cards, complementary Highwire Press `citation_*` tags (`citation_publisher`, `citation_online_issn`, `citation_author_orcid`, plus fallback when `GoogleScholarPlugin` is off), and Schema.org JSON-LD (`@graph` with `ScholarlyArticle`, `PublicationIssue`, `Periodical`, `WebSite` + `Organization`, `NewsArticle`, `AboutPage`, `ContactPage`, `CollectionPage`, `SearchResultsPage`, `WebPage`, and `BreadcrumbList`) across all frontend pages and `StaticPages`.
+
+### Fixed
+- Added site-level `<title>` fallback in `headerHead.tpl` and `header.tpl`, plus missing `pageTitle` defaults on `orcidAbout.tpl`, empty `issue.tpl`, and versioned `article.tpl`.
+- Localized issue count singular/plural attributes on `issueArchive.tpl` and refined `.editorial-art-meta-bar` border wrapping in `styles/input.css`.
+- Fixed context-aware home URLs in `header.tpl`, `footer.tpl`, `userLogin.tpl`, `userRegister.tpl`, and `userRegisterComplete.tpl`.
+
 ## [1.0.0] - 2026-12-10
 
 ### Added

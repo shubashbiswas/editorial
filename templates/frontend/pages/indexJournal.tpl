@@ -26,10 +26,10 @@
 				<div class="flex flex-wrap items-center gap-2">
 					<span class="inline-flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-accent-deep">
 						<span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-						{translate key="plugins.themes.editorial.openAccess"}
+						{$editorialAccessLabel|default:"Open Access"|escape}
 					</span>
 					<span class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-ink-2">
-						{translate key="plugins.themes.editorial.peerReviewed"}
+						{$editorialReviewLabel|default:"Peer Reviewed"|escape}
 					</span>
 					{if $currentJournal->getData('onlineIssn')}
 						<span class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] text-ink-3">
@@ -109,7 +109,7 @@
 	</section>
 
 	{* 2. Indexing & Preservation Marquee Strip *}
-	{if $editorialIndexingItems|@count}
+	{if $editorialIndexingItems && $editorialIndexingItems|@count}
 		<div class="border-b border-rule bg-paper-2 py-2.5 sm:py-4 overflow-hidden">
 			<div class="editorial-wrap flex items-center gap-3 sm:gap-8">
 				<div class="shrink-0 border-r border-rule pr-3 sm:pr-6 font-mono text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] sm:tracking-[0.16em] text-ink-3">
@@ -118,15 +118,22 @@
 				<div class="min-w-0 flex-1 overflow-hidden">
 					<div class="editorial-marquee-track font-serif text-base text-ink-2">
 						{foreach from=$editorialIndexingItems item=indexer}
-							<span class="inline-flex items-center gap-2 whitespace-nowrap">
-								<span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-								<span>{$indexer|escape}</span>
-							</span>
+							{if $indexer.url}
+								<a href="{$indexer.url|escape}" target="_blank" rel="noopener" class="inline-flex items-center gap-2 whitespace-nowrap hover:text-accent-deep transition-colors">
+									<span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+									<span>{$indexer.label|escape}</span>
+								</a>
+							{else}
+								<span class="inline-flex items-center gap-2 whitespace-nowrap">
+									<span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
+									<span>{$indexer.label|escape}</span>
+								</span>
+							{/if}
 						{/foreach}
 						{foreach from=$editorialIndexingItems item=indexer}
 							<span class="inline-flex items-center gap-2 whitespace-nowrap" aria-hidden="true">
 								<span class="h-1.5 w-1.5 rounded-full bg-accent"></span>
-								<span>{$indexer|escape}</span>
+								<span>{$indexer.label|escape}</span>
 							</span>
 						{/foreach}
 					</div>
@@ -142,8 +149,8 @@
 				<div class="grid grid-cols-1 divide-y divide-rule border-x border-rule min-[420px]:grid-cols-2 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
 					<div class="relative min-w-0 p-3 sm:p-6 lg:p-8">
 						<div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3 sm:absolute sm:right-5 sm:top-4">01 / 04</div>
-						<div class="mt-2 font-serif text-2xl font-medium tracking-tight text-ink sm:mt-0 sm:text-3xl lg:text-5xl">{translate key="plugins.themes.editorial.openAccess"}</div>
-						<div class="mt-2 text-xs text-ink-3">{translate key="plugins.themes.editorial.peerReviewed"}</div>
+						<div class="mt-2 font-serif text-2xl font-medium tracking-tight text-ink sm:mt-0 sm:text-3xl lg:text-5xl">{$editorialAccessLabel|default:"Open Access"|escape}</div>
+						<div class="mt-2 text-xs text-ink-3">{$editorialReviewLabel|default:"Peer Reviewed"|escape}</div>
 					</div>
 					<div class="relative min-w-0 p-3 sm:p-6 lg:p-8">
 						<div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3 sm:absolute sm:right-5 sm:top-4">02 / 04</div>
@@ -196,7 +203,7 @@
 		</section>
 	{/if}
 
-	{if $announcements|@count && $numAnnouncementsHomepage}
+	{if $announcements && $announcements|@count && $numAnnouncementsHomepage}
 		<section class="editorial-wrap pt-6 sm:pt-12">
 			{include file="frontend/objects/announcements_list.tpl" numAnnouncements=$numAnnouncementsHomepage}
 		</section>
@@ -249,8 +256,8 @@
 					{translate key="plugins.themes.editorial.forAuthorsDesc"}
 				</p>
 				<ul class="my-5 space-y-2.5 text-sm text-ink-2 sm:my-7 sm:space-y-3">
-					<li class="relative pl-6 before:absolute before:left-0 before:top-2.5 before:h-px before:w-3 before:bg-accent-deep">{translate key="plugins.themes.editorial.authorRoleFeature1"}</li>
-					<li class="relative pl-6 before:absolute before:left-0 before:top-2.5 before:h-px before:w-3 before:bg-accent-deep">{translate key="plugins.themes.editorial.authorRoleFeature2"}</li>
+					<li class="relative pl-6 before:absolute before:left-0 before:top-2.5 before:h-px before:w-3 before:bg-accent-deep">{translate key="plugins.themes.editorial.authorRoleFeatureDynamic" reviewMethod=$editorialReviewLabel|default:"Peer Reviewed"|escape}</li>
+					<li class="relative pl-6 before:absolute before:left-0 before:top-2.5 before:h-px before:w-3 before:bg-accent-deep">{$editorialPolicy.accessSummary|default:{translate key="plugins.themes.editorial.authorRoleFeature2"}|escape}</li>
 					<li class="relative pl-6 before:absolute before:left-0 before:top-2.5 before:h-px before:w-3 before:bg-accent-deep">{translate key="plugins.themes.editorial.authorRoleFeature3"}</li>
 				</ul>
 				<div>

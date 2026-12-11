@@ -6,7 +6,7 @@
 
 			</div><!-- .pkp_structure_main -->
 
-			{if empty($isFullWidth)}
+			{if empty($isFullWidth) && empty($editorialIsFullWidth)}
 				{capture assign="sidebarCode"}{call_hook name="Templates::Common::Sidebar"}{/capture}
 				{if $sidebarCode}
 					<aside class="pkp_structure_sidebar left" role="complementary">
@@ -24,7 +24,7 @@
 
 					{* Brand & Journal Summary Column *}
 					<div class="col-span-2 min-w-0 space-y-4 border-b border-paper/12 pb-5 lg:col-span-1 lg:space-y-5 lg:border-b-0 lg:pb-0">
-						<a href="{url page="index" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="flex items-start sm:items-center gap-3.5 group">
+						<a href="{if $currentContext}{url context=$currentContext->getPath() router=PKP\core\PKPApplication::ROUTE_PAGE}{else}{url context="index" router=PKP\core\PKPApplication::ROUTE_PAGE}{/if}" class="flex items-start sm:items-center gap-3.5 group">
 							{capture assign="footerBrandName"}
 								{if $currentContext}
 									{$currentContext->getLocalizedAcronym()|default:$currentContext->getLocalizedName()|escape}
@@ -52,6 +52,19 @@
 							<div class="editorial-footer-rich max-w-md text-sm leading-relaxed text-paper/75">
 								{$pageFooter}
 							</div>
+						{elseif $editorialPolicy && $editorialPolicy.publisherName}
+							<p class="font-serif text-sm leading-relaxed text-paper/75 max-w-md">
+								{if $editorialPolicy.publisherUrl}
+									<a href="{$editorialPolicy.publisherUrl|escape}" target="_blank" rel="noopener" class="hover:text-accent-tint underline underline-offset-4 transition-colors">
+										{$editorialPolicy.publisherName|escape}
+									</a>
+								{else}
+									{$editorialPolicy.publisherName|escape}
+								{/if}
+								{if $editorialPolicy.countryName}
+									<span class="text-paper/55"> &middot; {$editorialPolicy.countryName|escape}</span>
+								{/if}
+							</p>
 						{elseif $currentContext && $currentContext->getLocalizedData('publisherInstitution')}
 							<p class="font-serif text-sm leading-relaxed text-paper/75 max-w-md">
 								{$currentContext->getLocalizedData('publisherInstitution')|escape}
@@ -61,10 +74,24 @@
 						{if $currentContext && ($currentContext->getData('printIssn') || $currentContext->getData('onlineIssn'))}
 							<div class="flex flex-wrap gap-x-5 gap-y-1.5 font-mono text-xs uppercase tracking-[0.12em] text-paper/65">
 								{if $currentContext->getData('printIssn')}
-									<span><strong class="font-medium text-paper">ISSN</strong> {$currentContext->getData('printIssn')|escape}</span>
+									<span>
+										<strong class="font-medium text-paper">ISSN</strong>
+										{if $editorialPolicy && $editorialPolicy.printIssnPortalUrl}
+											<a href="{$editorialPolicy.printIssnPortalUrl|escape}" target="_blank" rel="noopener" class="hover:text-accent-tint transition-colors">{$currentContext->getData('printIssn')|escape}</a>
+										{else}
+											{$currentContext->getData('printIssn')|escape}
+										{/if}
+									</span>
 								{/if}
 								{if $currentContext->getData('onlineIssn')}
-									<span><strong class="font-medium text-paper">eISSN</strong> {$currentContext->getData('onlineIssn')|escape}</span>
+									<span>
+										<strong class="font-medium text-paper">eISSN</strong>
+										{if $editorialPolicy && $editorialPolicy.onlineIssnPortalUrl}
+											<a href="{$editorialPolicy.onlineIssnPortalUrl|escape}" target="_blank" rel="noopener" class="hover:text-accent-tint transition-colors">{$currentContext->getData('onlineIssn')|escape}</a>
+										{else}
+											{$currentContext->getData('onlineIssn')|escape}
+										{/if}
+									</span>
 								{/if}
 							</div>
 						{/if}
@@ -80,6 +107,9 @@
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about"}">{translate key="about.aboutContext"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="editorialMasthead"}">{translate key="common.editorialMasthead"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="editorialHistory"}">{translate key="common.editorialHistory"}</a></li>
+								{if $editorialShowPolicySummary}
+									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="publication-ethics"}">{translate key="plugins.themes.editorial.policy.ethicsNav"}</a></li>
+								{/if}
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="announcement"}">{translate key="announcement.announcements"}</a></li>
 							</ul>
 						</div>
@@ -118,28 +148,71 @@
 							</h4>
 							<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="privacy"}">{translate key="manager.setup.privacyStatement"}</a></li>
+								{if $editorialShowPolicySummary}
+									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="open-access-licensing"}">{translate key="plugins.themes.editorial.policy.openAccessNav"}</a></li>
+									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="archiving-indexing"}">{translate key="plugins.themes.editorial.policy.archivingNav"}</a></li>
+								{/if}
+								{if $editorialPolicy && $editorialPolicy.oaiEnabled && $editorialPolicy.oaiUrl}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialPolicy.oaiUrl|escape}">OAI-PMH</a></li>
+								{/if}
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="aboutThisPublishingSystem"}">{translate key="about.aboutThisPublishingSystem"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="login"}">{translate key="user.login"}</a></li>
 							</ul>
 						</div>
 					{else}
-						<div class="min-w-0 space-y-2.5 sm:space-y-4 lg:col-span-2">
+						<div class="min-w-0 space-y-2.5 sm:space-y-4">
 							<h4 class="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-paper/50">
-								{translate key="navigation.about"}
+								{translate key="context.contexts"}
+							</h4>
+							{if $editorialSiteNavJournals && $editorialSiteNavJournals|@count}
+								<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
+									{foreach from=$editorialSiteNavJournals item=navJournal name=footerJournals}
+										{if $smarty.foreach.footerJournals.iteration <= 6}
+											<li>
+												<a class="hover:text-accent-tint transition-colors" href="{url journal=$navJournal.path router=PKP\core\PKPApplication::ROUTE_PAGE}">
+													{if $navJournal.acronym}{$navJournal.acronym|escape}{else}{$navJournal.name|escape}{/if}
+												</a>
+											</li>
+										{/if}
+									{/foreach}
+								</ul>
+							{else}
+								<p class="text-sm text-paper/65">{translate key="site.noJournals"}</p>
+							{/if}
+						</div>
+						<div class="min-w-0 space-y-2.5 sm:space-y-4">
+							<h4 class="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-paper/50">
+								{translate key="plugins.themes.editorial.site.discoverResearch"}
 							</h4>
 							<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
-								<li><a class="hover:text-accent-tint transition-colors" href="{url page="index"}">{translate key="navigation.home"}</a></li>
-								<li><a class="hover:text-accent-tint transition-colors" href="{url page="search"}">{translate key="common.search"}</a></li>
-								<li><a class="hover:text-accent-tint transition-colors" href="{url page="about" op="aboutThisPublishingSystem"}">{translate key="about.aboutThisPublishingSystem"}</a></li>
+								<li><a class="hover:text-accent-tint transition-colors" href="{url context="index" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="navigation.home"}</a></li>
+								<li><a class="hover:text-accent-tint transition-colors" href="{url page="search" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="common.search"}</a></li>
+								<li><a class="hover:text-accent-tint transition-colors" href="{url page="about" op="aboutThisPublishingSystem" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="about.aboutThisPublishingSystem"}</a></li>
 							</ul>
 						</div>
-						<div class="min-w-0 space-y-2.5 sm:space-y-4 lg:col-span-2">
+						<div class="min-w-0 space-y-2.5 sm:space-y-4">
 							<h4 class="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-paper/50">
 								{translate key="plugins.themes.editorial.memberAccess"}
 							</h4>
 							<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
-								<li><a class="hover:text-accent-tint transition-colors" href="{url page="login"}">{translate key="user.login"}</a></li>
-								<li><a class="hover:text-accent-tint transition-colors" href="{url page="user" op="register"}">{translate key="user.register"}</a></li>
+								<li><a class="hover:text-accent-tint transition-colors" href="{url page="login" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="user.login"}</a></li>
+								<li><a class="hover:text-accent-tint transition-colors" href="{url page="user" op="register" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="user.register"}</a></li>
+							</ul>
+						</div>
+						<div class="min-w-0 space-y-2.5 sm:space-y-4">
+							<h4 class="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-paper/50">
+								{translate key="plugins.themes.editorial.site.contactPublisher"}
+							</h4>
+							<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
+								{if $editorialSiteContactName}
+									<li class="text-paper/85">{$editorialSiteContactName|escape}</li>
+								{/if}
+								{if $editorialSiteContactEmail}
+									<li><a class="hover:text-accent-tint transition-colors break-all" href="mailto:{$editorialSiteContactEmail|escape:"url"}">{$editorialSiteContactEmail|escape}</a></li>
+								{/if}
+								{if !$editorialSiteContactName && !$editorialSiteContactEmail}
+									<li class="text-paper/65">{$editorialAccessLabel|default:"Open Access"|escape} &middot; {$editorialReviewLabel|default:"Peer Reviewed"|escape}</li>
+								{/if}
 							</ul>
 						</div>
 					{/if}
@@ -147,17 +220,23 @@
 
 				{* Indexing & Copyright Bottom Row *}
 				<div class="flex flex-col items-start gap-3 border-b border-paper/12 py-4 font-mono text-[11px] uppercase tracking-[0.1em] text-paper/60 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:py-5">
-					{if $currentContext && $editorialIndexingItems|@count}
+					{if $editorialIndexingItems && $editorialIndexingItems|@count}
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-5 sm:gap-y-2">
 							<span class="w-full text-paper/45 sm:w-auto sm:border-r sm:border-paper/15 sm:pr-4">
 								{translate key="plugins.themes.editorial.indexedPreserved"}
 							</span>
 							{foreach from=$editorialIndexingItems item=indexer}
-								<span class="text-paper/75">{$indexer|escape}</span>
+								{if $indexer.url}
+									<a href="{$indexer.url|escape}" target="_blank" rel="noopener" class="text-paper/80 hover:text-accent-tint underline underline-offset-4 transition-colors">
+										{$indexer.label|escape}
+									</a>
+								{else}
+									<span class="text-paper/75">{$indexer.label|escape}</span>
+								{/if}
 							{/foreach}
 						</div>
 					{else}
-						<span>{translate key="plugins.themes.editorial.openAccess"} &middot; {translate key="plugins.themes.editorial.peerReviewed"}</span>
+						<span>{$editorialAccessLabel|default:"Open Access"|escape} &middot; {$editorialReviewLabel|default:"Peer Reviewed"|escape}</span>
 					{/if}
 
 					<div class="leading-relaxed text-paper/65">

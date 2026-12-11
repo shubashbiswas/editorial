@@ -1863,9 +1863,10 @@
 
 .editorial-art-meta-bar {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(9.5rem, 100%), 1fr));
   border-bottom: 1px solid var(--rule);
   background-color: var(--paper);
+  overflow: hidden;
 }
 
 .editorial-art-meta-bar > div {
@@ -1873,6 +1874,7 @@
   padding: 0.625rem 0.75rem;
   border-right: 1px solid var(--rule);
   border-bottom: 1px solid var(--rule);
+  margin-bottom: -1px;
   overflow-wrap: anywhere;
 }
 
@@ -1883,9 +1885,6 @@
 }
 
 @media (min-width: 1024px) {
-  .editorial-art-meta-bar > div {
-    border-bottom: 0;
-  }
   .editorial-art-meta-bar > div:last-child {
     border-right: 0;
   }

@@ -3,7 +3,7 @@
  *
  * Editorial Tailwind v4 ORCID About page.
  *}
-{include file="frontend/components/header.tpl" isFullWidth=true}
+{include file="frontend/components/header.tpl" pageTitle="orcid.about.title" isFullWidth=true}
 
 <div class="page page_message bg-paper">
 	<header class="editorial-page-hero">
