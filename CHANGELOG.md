@@ -4,6 +4,13 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.1.1] - 2026-12-11
+
+### Security
+- **GitHub Actions Release Workflow**: Bound `TAG_INPUT` via environment variable and added strict semver regex validation in `.github/workflows/release.yml` to prevent workflow expression injection.
+- **Restricted Journal Access Control**: Updated `EditorialThemePlugin::computeSiteData()` and `indexSite.tpl` to omit issue counts, current issue covers, and recent publication feeds for journals with `restrictSiteAccess` or `PUBLISHING_MODE_NONE`.
+- **Template & JSON-LD Hardening**: Added `JSON_HEX_TAG` to JSON-LD `json_encode()`, escaped `$currentUrl` in `orcidVerify.tpl` via `@json_encode`, double-quoted and escaped `altcha-widget` `challengejson` attributes (`userLogin.tpl`, `userLostPassword.tpl`, `userRegister.tpl`), escaped `$announcement->imageUrl`, and sanitized newlines/braces in client-side RIS/BibTeX citation exports (`js/main.js`).
+
 ## [1.1.0] - 2026-12-11
 
 ### Added

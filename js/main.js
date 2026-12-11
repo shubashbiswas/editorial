@@ -393,40 +393,47 @@
       });
     }
 
+    const cleanRis = (val) => String(val || '').replace(/[\r\n]+/g, ' ').trim();
+    const cleanBib = (val) => String(val || '')
+      .replace(/[\r\n]+/g, ' ')
+      .replace(/\\/g, '\\textbackslash{}')
+      .replace(/([{}])/g, '\\$1')
+      .trim();
+
     const buildCitationFile = (format, meta) => {
       const safeId = String(meta.id || 'article').replace(/[^a-zA-Z0-9_-]+/g, '-');
       if (format === 'ris') {
         const lines = [
           'TY  - JOUR',
-          meta.title ? `TI  - ${meta.title}` : '',
-          ...(Array.isArray(meta.authors) ? meta.authors.map((a) => `AU  - ${a}`) : []),
-          meta.year ? `PY  - ${meta.year}` : '',
-          meta.datePublished ? `DA  - ${meta.datePublished.replace(/-/g, '/')}` : '',
-          meta.journal ? `JO  - ${meta.journal}` : '',
-          meta.volume ? `VL  - ${meta.volume}` : '',
-          meta.issue ? `IS  - ${meta.issue}` : '',
-          meta.pages ? `SP  - ${meta.pages}` : '',
-          meta.issn ? `SN  - ${meta.issn}` : '',
-          meta.doi ? `DO  - ${meta.doi}` : '',
-          meta.url ? `UR  - ${meta.url}` : '',
+          meta.title ? `TI  - ${cleanRis(meta.title)}` : '',
+          ...(Array.isArray(meta.authors) ? meta.authors.map((a) => `AU  - ${cleanRis(a)}`) : []),
+          meta.year ? `PY  - ${cleanRis(meta.year)}` : '',
+          meta.datePublished ? `DA  - ${cleanRis(meta.datePublished).replace(/-/g, '/')}` : '',
+          meta.journal ? `JO  - ${cleanRis(meta.journal)}` : '',
+          meta.volume ? `VL  - ${cleanRis(meta.volume)}` : '',
+          meta.issue ? `IS  - ${cleanRis(meta.issue)}` : '',
+          meta.pages ? `SP  - ${cleanRis(meta.pages)}` : '',
+          meta.issn ? `SN  - ${cleanRis(meta.issn)}` : '',
+          meta.doi ? `DO  - ${cleanRis(meta.doi)}` : '',
+          meta.url ? `UR  - ${cleanRis(meta.url)}` : '',
           'ER  - ',
         ].filter(Boolean);
         return { filename: `${safeId}.ris`, mime: 'application/x-research-info-systems;charset=utf-8', content: `${lines.join('\r\n')}\r\n` };
       }
 
       const authorsBib = Array.isArray(meta.bibAuthors) && meta.bibAuthors.length
-        ? meta.bibAuthors.join(' and ')
-        : (meta.journal || '');
+        ? meta.bibAuthors.map((a) => cleanBib(a)).join(' and ')
+        : cleanBib(meta.journal || '');
       const bibFields = [
-        meta.title ? `  title = {${meta.title}}` : '',
+        meta.title ? `  title = {${cleanBib(meta.title)}}` : '',
         authorsBib ? `  author = {${authorsBib}}` : '',
-        meta.journal ? `  journal = {${meta.journal}}` : '',
-        meta.year ? `  year = {${meta.year}}` : '',
-        meta.volume ? `  volume = {${meta.volume}}` : '',
-        meta.issue ? `  number = {${meta.issue}}` : '',
-        meta.pages ? `  pages = {${meta.pages}}` : '',
-        meta.doi ? `  doi = {${meta.doi}}` : '',
-        meta.url ? `  url = {${meta.url}}` : '',
+        meta.journal ? `  journal = {${cleanBib(meta.journal)}}` : '',
+        meta.year ? `  year = {${cleanBib(meta.year)}}` : '',
+        meta.volume ? `  volume = {${cleanBib(meta.volume)}}` : '',
+        meta.issue ? `  number = {${cleanBib(meta.issue)}}` : '',
+        meta.pages ? `  pages = {${cleanBib(meta.pages)}}` : '',
+        meta.doi ? `  doi = {${cleanBib(meta.doi)}}` : '',
+        meta.url ? `  url = {${cleanBib(meta.url)}}` : '',
       ].filter(Boolean);
       const bib = `@article{editorial_${safeId},\n${bibFields.join(',\n')}\n}\n`;
       return { filename: `${safeId}.bib`, mime: 'application/x-bibtex;charset=utf-8', content: bib };

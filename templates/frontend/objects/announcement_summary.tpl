@@ -13,7 +13,7 @@
 			<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="announcement" op="view" path=$announcement->id}" class="block aspect-[16/9] overflow-hidden border-b border-rule bg-paper">
 				<img
 					class="obj_announcement_summary_image h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-					src="{$announcement->imageUrl}"
+					src="{$announcement->imageUrl|escape}"
 					alt="{$announcement->imageAltText|escape}"
 				/>
 			</a>

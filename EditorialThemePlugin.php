@@ -308,7 +308,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             }
         } else {
             $locale = Locale::getLocale();
-            $siteData = $this->rememberCached("editorial_theme_site_data_v2_{$locale}", 300, $this->computeSiteData(...));
+            $siteData = $this->rememberCached("editorial_theme_site_data_v3_{$locale}", 300, $this->computeSiteData(...));
             $data['editorialSiteNavJournals'] = $siteData['navJournals'];
             $data['editorialAccessLabel'] = __('plugins.themes.editorial.openAccess');
             $data['editorialReviewLabel'] = __('plugins.themes.editorial.peerReviewed');
@@ -772,7 +772,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                     'doi' => $doi,
                     'url' => $doiUrl !== '' ? $doiUrl : $articleUrl,
                     'id' => (string) $article->getBestId(),
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT),
             ],
         ];
     }
@@ -1190,10 +1190,11 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         }
 
         if ($jsonLd !== null) {
-            $encoded = json_encode($jsonLd, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+            $encoded = json_encode(
+                $jsonLd,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE
+            );
             if ($encoded !== false) {
-                // Prevent </script> breakout inside JSON-LD
-                $encoded = str_replace('</', '<\/', $encoded);
                 $templateMgr->addHeader(
                     'editorialJsonLd',
                     '<script type="application/ld+json">' . $encoded . '</script>'
@@ -1777,11 +1778,34 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
 
         foreach ($journals as $journal) {
             $journalId = (int) $journal->getId();
-            $stats = $this->computeJournalStats($journalId);
-            $currentIssue = Repo::issue()->getCurrent($journalId, true);
             $journalPath = $journal->getPath();
             $journalName = $journal->getLocalizedName();
             $journalAcronym = $journal->getLocalizedAcronym() ?: $journalPath;
+            $isRestricted = (bool) $journal->getData('restrictSiteAccess');
+            $noOnlinePublish = ((int) $journal->getData('publishingMode')) === Journal::PUBLISHING_MODE_NONE;
+
+            $navJournals[] = [
+                'id' => $journalId,
+                'path' => $journalPath,
+                'name' => $journalName,
+                'acronym' => $journal->getLocalizedAcronym(),
+            ];
+
+            // Respect restrictSiteAccess and PUBLISHING_MODE_NONE: do not expose issue/article metadata publicly
+            if ($isRestricted || $noOnlinePublish) {
+                $journalsMeta[$journalId] = [
+                    'issues' => 0,
+                    'articles' => 0,
+                    'currentIssue' => null,
+                    'currentIssueCoverUrl' => null,
+                    'isRestricted' => $isRestricted,
+                    'noPublish' => $noOnlinePublish,
+                ];
+                continue;
+            }
+
+            $stats = $this->computeJournalStats($journalId);
+            $currentIssue = Repo::issue()->getCurrent($journalId, true);
 
             $totalIssues += $stats['issues'];
             $totalArticles += $stats['articles'];
@@ -1791,13 +1815,8 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 'articles' => $stats['articles'],
                 'currentIssue' => $currentIssue ? $currentIssue->getIssueIdentification() : null,
                 'currentIssueCoverUrl' => $currentIssue ? $currentIssue->getLocalizedCoverImageUrl() : null,
-            ];
-
-            $navJournals[] = [
-                'id' => $journalId,
-                'path' => $journalPath,
-                'name' => $journalName,
-                'acronym' => $journal->getLocalizedAcronym(),
+                'isRestricted' => false,
+                'noPublish' => false,
             ];
 
             $recentSubs = Repo::submission()->getCollector()

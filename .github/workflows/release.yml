@@ -47,8 +47,14 @@ jobs:
           php -r 'libxml_use_internal_errors(true); if (!simplexml_load_file("version.xml") || !simplexml_load_file("settings.xml")) { fwrite(STDERR, "Invalid XML\n"); exit(1); }'
 
       - name: Package OJS-installable archive
+        env:
+          TAG_INPUT: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          if [[ ! "$TAG_INPUT" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid release tag format: $TAG_INPUT" >&2
+            exit 1
+          fi
+          TAG="$TAG_INPUT"
           ARCHIVE="editorial-${TAG}.tar.gz"
           mkdir -p "dist/editorial"
           cp -R EditorialThemePlugin.php index.php version.xml settings.xml README.md LICENSE CHANGELOG.md js locale templates "dist/editorial/"

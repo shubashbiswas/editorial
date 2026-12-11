@@ -17,7 +17,7 @@
 		<div class="overflow-hidden rounded-2xl border border-rule bg-paper-2">
 			<img
 				class="obj_announcement_full_image w-full max-h-[480px] object-cover"
-				src="{$announcement->imageUrl}"
+				src="{$announcement->imageUrl|escape}"
 				alt="{$announcement->imageAltText|escape}"
 			/>
 		</div>

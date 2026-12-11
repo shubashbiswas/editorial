@@ -181,7 +181,7 @@
 							{if $altchaEnabled}
 								<fieldset class="altcha_wrapper">
 									<div class="fields">
-										<altcha-widget challengejson='{$altchaChallenge|@json_encode}' floating></altcha-widget>
+										<altcha-widget challengejson="{$altchaChallenge|@json_encode|escape}" floating></altcha-widget>
 									</div>
 								</fieldset>
 							{/if}

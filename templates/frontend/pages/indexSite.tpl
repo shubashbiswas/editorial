@@ -364,12 +364,14 @@
 									<span>{translate key="site.journalView"}</span>
 									<span aria-hidden="true">&rarr;</span>
 								</a>
-								<a href="{url journal=$journal->getPath() page="issue" op="current" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="inline-flex items-center border border-rule-2 bg-paper px-3.5 py-2 text-xs font-medium text-ink hover:border-ink transition-colors">
-									{translate key="site.journalCurrent"}
-								</a>
-								<a href="{url journal=$journal->getPath() page="about" op="submissions" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="ml-auto text-xs font-medium text-accent-deep hover:underline underline-offset-4">
-									{translate key="plugins.themes.editorial.submit"} &rarr;
-								</a>
+								{if !$jMeta.isRestricted && !$jMeta.noPublish}
+									<a href="{url journal=$journal->getPath() page="issue" op="current" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="inline-flex items-center border border-rule-2 bg-paper px-3.5 py-2 text-xs font-medium text-ink hover:border-ink transition-colors">
+										{translate key="site.journalCurrent"}
+									</a>
+									<a href="{url journal=$journal->getPath() page="about" op="submissions" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="ml-auto text-xs font-medium text-accent-deep hover:underline underline-offset-4">
+										{translate key="plugins.themes.editorial.submit"} &rarr;
+									</a>
+								{/if}
 							</div>
 						</div>
 					</article>

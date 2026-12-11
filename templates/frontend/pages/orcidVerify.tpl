@@ -75,7 +75,7 @@
 {if $verifySuccess}
 	<script type="text/javascript">
 		setTimeout(function() {
-			window.location.href = "{$currentUrl}";
+			window.location.href = {$currentUrl|@json_encode};
 		}, 10000);
 	</script>
 {/if}
