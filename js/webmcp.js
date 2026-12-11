@@ -18,21 +18,25 @@
     return null;
   }
 
-  const dataEl = document.getElementById('editorialWebMcpData');
-  if (!dataEl || !dataEl.textContent) {
-    return;
-  }
+  function readPayload() {
+    const dataEl = document.getElementById('editorialWebMcpData');
+    if (!dataEl || !dataEl.textContent) {
+      return null;
+    }
 
-  let payload;
-  try {
-    payload = JSON.parse(dataEl.textContent);
-  } catch (error) {
-    console.error('WebMCP context JSON parse failed:', error);
-    return;
-  }
+    let payload;
+    try {
+      payload = JSON.parse(dataEl.textContent);
+    } catch (error) {
+      console.error('WebMCP context JSON parse failed:', error);
+      return null;
+    }
 
-  if (!payload || typeof payload !== 'object') {
-    return;
+    if (!payload || typeof payload !== 'object') {
+      return null;
+    }
+
+    return payload;
   }
 
   function formatToolResult(data) {
@@ -56,6 +60,11 @@
 
     const context = getModelContext();
     if (!context) {
+      return false;
+    }
+
+    const payload = readPayload();
+    if (!payload) {
       return false;
     }
 

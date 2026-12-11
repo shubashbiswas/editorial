@@ -4,6 +4,24 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.3.2] - 2026-12-11
+
+### Added
+- **Sitemap `<lastmod>` Enrichment (`EditorialThemePlugin::enrichJournalSitemapLastmod()`)**:
+  - Hooked `SitemapHandler::createJournalSitemap` to emit ISO 8601 `<lastmod>` timestamps on journal sitemap `<url>` entries using batched queries across published submissions/publications, published issues, and announcements.
+- **Expanded Schema.org `sameAs` Coverage**:
+  - Added ISSN portal `sameAs` links (`https://portal.issn.org/resource/ISSN/<issn>`) to `Periodical` nodes in `buildSiteJsonLd()`.
+  - Propagated `getOrganizationSameAsUrls()` to `Organization` nodes in `buildArticleJsonLd()`, `buildWebPageJsonLd()` (`ContactPage`), and the announcement `NewsArticle` handler, and harvested external `Label|URL` entries from `indexingList`.
+
+### Fixed
+- **Google Rich Results Test Warnings (`EditorialThemePlugin.php`)**:
+  - Added `formatIso8601DateTime()` (`date('c', ...)`) so all JSON-LD `datePublished` and `dateCreated` fields include time and timezone offsets and skip invalid/empty dates.
+  - Added `url` to `Person` (`author`), `Organization` (`publisher`), and `PublicationIssue` (`hasPart`) nodes across JSON-LD builders.
+- **OJS 3.5+ `Announcement` Eloquent Compatibility**:
+  - Replaced legacy `Announcement::getId()` and `getDatePosted()` calls in `EditorialThemePlugin.php` with `$announcement->id` and `$announcement->datePosted` (with `method_exists` fallbacks and `DateTimeInterface` handling), resolving `BadMethodCallException` crashes in `TemplateManager::display`.
+- **WebMCP Timing (`js/webmcp.js`)**:
+  - Moved `#editorialWebMcpData` parsing into `readPayload()` inside `registerAllTools()` so tools register reliably on `DOMContentLoaded` regardless of script load order.
+
 ## [1.3.0] - 2026-12-11
 
 ### Added

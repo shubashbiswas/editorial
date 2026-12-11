@@ -243,6 +243,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
 
         // Expose normalized theme variables and SEO/schema metadata to Smarty templates
         Hook::add('TemplateManager::display', $this->assignThemeTemplateData(...));
+        Hook::add('SitemapHandler::createJournalSitemap', $this->enrichJournalSitemapLastmod(...));
     }
 
     /**
@@ -1098,20 +1099,35 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             case 'frontend/pages/announcement.tpl':
                 $announcement = $templateMgr->getTemplateVars('announcement');
                 if ($announcement) {
-                    $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'announcement', 'view', [$announcement->getId()]);
+                    $announcementId = method_exists($announcement, 'getId') ? $announcement->getId() : ($announcement->id ?? null);
+                    if (!$announcementId) {
+                        break;
+                    }
+                    $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'announcement', 'view', [$announcementId]);
                     $ogTitle = trim((string) $announcement->getLocalizedData('title'));
                     $metaDescription = $this->summarizeText(
                         (string) ($announcement->getLocalizedData('descriptionShort') ?: $announcement->getLocalizedData('description') ?: $ogTitle)
                     );
+                    $pubOrg = [
+                        '@type' => 'Organization',
+                        'name' => $journalName ?: $siteTitle,
+                        'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath),
+                    ];
+                    if ($sameAsUrls = $this->getOrganizationSameAsUrls()) {
+                        $pubOrg['sameAs'] = count($sameAsUrls) === 1 ? $sameAsUrls[0] : $sameAsUrls;
+                    }
                     $newsNode = [
                         '@type' => 'NewsArticle',
                         'headline' => $ogTitle,
                         'url' => $canonicalUrl,
                         'description' => $metaDescription,
-                        'publisher' => ['@type' => 'Organization', 'name' => $journalName ?: $siteTitle],
+                        'publisher' => $pubOrg,
                     ];
-                    if ($posted = $announcement->getDatePosted()) {
-                        $newsNode['datePublished'] = date('c', strtotime((string) $posted));
+                    $rawPosted = method_exists($announcement, 'getDatePosted') ? $announcement->getDatePosted() : ($announcement->datePosted ?? null);
+                    if ($rawPosted instanceof \DateTimeInterface) {
+                        $newsNode['datePublished'] = $rawPosted->format('c');
+                    } elseif ($isoPosted = $this->formatIso8601DateTime((string) $rawPosted)) {
+                        $newsNode['datePublished'] = $isoPosted;
                     }
                     $jsonLd = [
                         '@context' => 'https://schema.org',
@@ -1573,11 +1589,15 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             if ($phone = trim((string) $context->getData('contactPhone'))) {
                 $contactPoint['telephone'] = $phone;
             }
-            $pageNode['mainEntity'] = [
+            $contactOrg = [
                 '@type' => 'Organization',
                 'name' => trim((string) ($context->getData('publisherInstitution') ?: $homeName)),
                 'contactPoint' => $contactPoint,
             ];
+            if ($sameAsUrls = $this->getOrganizationSameAsUrls()) {
+                $contactOrg['sameAs'] = count($sameAsUrls) === 1 ? $sameAsUrls[0] : $sameAsUrls;
+            }
+            $pageNode['mainEntity'] = $contactOrg;
         }
 
         return [
@@ -1709,11 +1729,14 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
     ): array {
         $authorsLd = [];
         foreach ((array) ($publication->getData('authors')?->toArray() ?? $publication->getData('authors') ?? []) as $author) {
+            $authorUrl = $this->sanitizeHttpUrl((string) $author->getUrl());
+            $orcid = $this->sanitizeHttpUrl((string) $author->getData('orcid'));
             $person = [
                 '@type' => 'Person',
                 'name' => trim((string) $author->getFullName()),
+                'url' => $authorUrl ?: $orcid ?: $canonicalUrl,
             ];
-            if ($orcid = trim((string) $author->getData('orcid'))) {
+            if ($orcid !== '') {
                 $person['sameAs'] = $orcid;
             }
             $affiliations = [];
@@ -1761,8 +1784,8 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             if ($issue->getShowNumber()) {
                 $issueLd['issueNumber'] = (string) $issue->getNumber();
             }
-            if ($issue->getDatePublished()) {
-                $issueLd['datePublished'] = date('Y-m-d', strtotime((string) $issue->getDatePublished()));
+            if ($isoIssueDate = $this->formatIso8601DateTime((string) $issue->getDatePublished())) {
+                $issueLd['datePublished'] = $isoIssueDate;
             }
             $isPartOf = $issueLd;
         }
@@ -1791,11 +1814,11 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         if ($authorsLd) {
             $ld['author'] = $authorsLd;
         }
-        if ($datePub = (string) $publication->getData('datePublished')) {
-            $ld['datePublished'] = date('Y-m-d', strtotime($datePub));
+        if ($isoPubDate = $this->formatIso8601DateTime((string) $publication->getData('datePublished'))) {
+            $ld['datePublished'] = $isoPubDate;
         }
-        if ($submittedDate !== '') {
-            $ld['dateCreated'] = date('Y-m-d', strtotime($submittedDate));
+        if ($isoCreatedDate = $this->formatIso8601DateTime($submittedDate)) {
+            $ld['dateCreated'] = $isoCreatedDate;
         }
         if ($pages = trim((string) $publication->getData('pages'))) {
             $ld['pagination'] = $pages;
@@ -1832,9 +1855,14 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         }
         $publisherName = trim((string) ($context->getData('publisherInstitution') ?: $context->getLocalizedName()));
         if ($publisherName !== '') {
-            $pubOrg = ['@type' => 'Organization', 'name' => $publisherName];
-            if ($pubUrl = $this->sanitizeHttpUrl((string) $context->getData('publisherUrl'))) {
-                $pubOrg['url'] = $pubUrl;
+            $pubUrl = $this->sanitizeHttpUrl((string) $context->getData('publisherUrl'));
+            $pubOrg = [
+                '@type' => 'Organization',
+                'name' => $publisherName,
+                'url' => $pubUrl ?: $periodical['url'],
+            ];
+            if ($sameAsUrls = $this->getOrganizationSameAsUrls()) {
+                $pubOrg['sameAs'] = count($sameAsUrls) === 1 ? $sameAsUrls[0] : $sameAsUrls;
             }
             $ld['publisher'] = $pubOrg;
         }
@@ -1961,11 +1989,17 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             ])));
             if ($issns) {
                 $periodical['issn'] = count($issns) === 1 ? $issns[0] : $issns;
+                $issnUrls = array_map(
+                    static fn(string $issn): string => 'https://portal.issn.org/resource/ISSN/' . rawurlencode(trim($issn)),
+                    $issns
+                );
+                $periodical['sameAs'] = count($issnUrls) === 1 ? $issnUrls[0] : $issnUrls;
             }
             if (!empty($jMeta['currentIssue'])) {
                 $periodical['hasPart'] = [
                     '@type' => 'PublicationIssue',
                     'name' => (string) $jMeta['currentIssue'],
+                    'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $jPath, 'issue', 'current'),
                     'isPartOf' => ['@id' => $journalUrl . '#periodical'],
                 ];
             }
@@ -2083,11 +2117,8 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 'publisher' => ['@id' => $publisherRefId],
             ];
 
-            if (!empty($item['datePublished'])) {
-                $ts = strtotime((string) $item['datePublished']);
-                if ($ts !== false) {
-                    $articleNode['datePublished'] = date('Y-m-d', $ts);
-                }
+            if ($isoPubDate = $this->formatIso8601DateTime((string) ($item['datePublished'] ?? ''))) {
+                $articleNode['datePublished'] = $isoPubDate;
             }
             if (!empty($item['pages'])) {
                 $articleNode['pagination'] = (string) $item['pages'];
@@ -2097,7 +2128,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             foreach ((array) ($item['authorNames'] ?? []) as $authorName) {
                 $authorName = trim((string) $authorName);
                 if ($authorName !== '') {
-                    $authorPersons[] = ['@type' => 'Person', 'name' => $authorName];
+                    $authorPersons[] = ['@type' => 'Person', 'name' => $authorName, 'url' => $articleUrl];
                 }
             }
             if ($authorPersons) {
@@ -2141,21 +2172,22 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 break;
             }
             $title = trim((string) $announcement->getLocalizedData('title'));
-            if ($title === '') {
+            $announcementId = method_exists($announcement, 'getId') ? $announcement->getId() : ($announcement->id ?? null);
+            if ($title === '' || !$announcementId) {
                 continue;
             }
-            $annUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'announcement', 'view', [$announcement->getId()]);
+            $annUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'announcement', 'view', [$announcementId]);
             $news = [
                 '@type' => 'NewsArticle',
                 'headline' => $title,
                 'url' => $annUrl,
                 'publisher' => ['@id' => $publisherRefId],
             ];
-            if ($datePosted = (string) $announcement->getDatePosted()) {
-                $ts = strtotime($datePosted);
-                if ($ts !== false) {
-                    $news['datePublished'] = date('Y-m-d', $ts);
-                }
+            $rawPosted = method_exists($announcement, 'getDatePosted') ? $announcement->getDatePosted() : ($announcement->datePosted ?? null);
+            if ($rawPosted instanceof \DateTimeInterface) {
+                $news['datePublished'] = $rawPosted->format('c');
+            } elseif ($isoPosted = $this->formatIso8601DateTime((string) $rawPosted)) {
+                $news['datePublished'] = $isoPosted;
             }
             $desc = $this->summarizeText((string) ($announcement->getLocalizedData('descriptionShort') ?: $announcement->getLocalizedData('description') ?: ''));
             if ($desc !== '') {
@@ -2176,23 +2208,31 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
      */
     private function getOrganizationSameAsUrls(): array
     {
-        $raw = trim((string) $this->getOption('organizationSameAs'));
-        if ($raw === '') {
-            return [];
-        }
-        $parts = preg_split('/[\r\n,]+/u', $raw) ?: [];
         $urls = [];
-        foreach ($parts as $part) {
-            $candidate = trim($part);
-            if ($candidate === '' || filter_var($candidate, FILTER_VALIDATE_URL) === false) {
-                continue;
+        $raw = trim((string) $this->getOption('organizationSameAs'));
+        if ($raw !== '') {
+            $parts = preg_split('/[\r\n,]+/u', $raw) ?: [];
+            foreach ($parts as $part) {
+                if ($valid = $this->sanitizeHttpUrl((string) $part)) {
+                    $urls[$valid] = $valid;
+                }
             }
-            $scheme = strtolower((string) parse_url($candidate, PHP_URL_SCHEME));
-            if ($scheme !== 'http' && $scheme !== 'https') {
-                continue;
-            }
-            $urls[$candidate] = $candidate;
         }
+
+        // Also include external directory profile URLs configured in indexingList (Label|URL format)
+        $indexingRaw = trim((string) $this->getOption('indexingList'));
+        if ($indexingRaw !== '') {
+            foreach (explode(',', $indexingRaw) as $part) {
+                if (!str_contains($part, '|')) {
+                    continue;
+                }
+                [, $rawUrl] = array_pad(explode('|', $part, 2), 2, '');
+                if ($valid = $this->sanitizeHttpUrl((string) $rawUrl)) {
+                    $urls[$valid] = $valid;
+                }
+            }
+        }
+
         return array_values($urls);
     }
 
@@ -2272,10 +2312,8 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             '@type' => 'Organization',
             '@id' => $orgId,
             'name' => $publisherName,
+            'url' => !empty($policyData['publisherUrl']) ? $policyData['publisherUrl'] : $canonicalUrl,
         ];
-        if (!empty($policyData['publisherUrl'])) {
-            $organizationNode['url'] = $policyData['publisherUrl'];
-        }
         $contactEmail = trim((string) $context->getData('contactEmail'));
         $contactPhone = trim((string) $context->getData('contactPhone')) ?: trim((string) $this->getOption('organizationPhone'));
         $mailingAddress = trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $context->getData('mailingAddress'))));
@@ -2423,10 +2461,26 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         if ($issue->getShowNumber()) {
             $ld['issueNumber'] = (string) $issue->getNumber();
         }
-        if ($issue->getDatePublished()) {
-            $ld['datePublished'] = date('Y-m-d', strtotime((string) $issue->getDatePublished()));
+        if ($isoIssueDate = $this->formatIso8601DateTime((string) $issue->getDatePublished())) {
+            $ld['datePublished'] = $isoIssueDate;
         }
         return $ld;
+    }
+
+    /**
+     * Format a date or datetime string as ISO 8601 with timezone offset for Schema.org properties.
+     */
+    private function formatIso8601DateTime(string $dateStr): ?string
+    {
+        $trimmed = trim($dateStr);
+        if ($trimmed === '') {
+            return null;
+        }
+        $ts = strtotime($trimmed);
+        if ($ts === false) {
+            return null;
+        }
+        return date('c', $ts);
     }
 
     /**
@@ -2746,6 +2800,174 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'navJournals' => $navJournals,
             'latestArticles' => array_slice($latestArticles, 0, 8),
         ];
+    }
+
+    /**
+     * Enrich OJS journal sitemap <url> entries with ISO 8601 <lastmod> timestamps.
+     */
+    public function enrichJournalSitemapLastmod(string $hookName, array $args): bool
+    {
+        $doc = $args[0] ?? null;
+        if (!$doc instanceof \DOMDocument || !$doc->documentElement) {
+            return false;
+        }
+
+        $request = Application::get()->getRequest();
+        $context = $request->getContext();
+        if (!$context) {
+            return false;
+        }
+
+        $journalId = (int) $context->getId();
+
+        $articleLastmodByKey = [];
+        $latestArticleTs = 0;
+        $subRows = DB::table('submissions as s')
+            ->join('publications as p', 'p.publication_id', '=', 's.current_publication_id')
+            ->where('s.context_id', $journalId)
+            ->where('s.status', PKPSubmission::STATUS_PUBLISHED)
+            ->select([
+                's.submission_id',
+                's.last_modified as sub_last_modified',
+                'p.url_path',
+                'p.last_modified as pub_last_modified',
+                'p.date_published',
+            ])
+            ->get();
+
+        foreach ($subRows as $row) {
+            $bestTs = $this->maxTimestamp([
+                (string) ($row->pub_last_modified ?? ''),
+                (string) ($row->sub_last_modified ?? ''),
+                (string) ($row->date_published ?? ''),
+            ]);
+            if ($bestTs === null) {
+                continue;
+            }
+            $iso = date('c', $bestTs);
+            $articleLastmodByKey[(string) $row->submission_id] = $iso;
+            if (!empty($row->url_path)) {
+                $articleLastmodByKey[(string) $row->url_path] = $iso;
+            }
+            if ($bestTs > $latestArticleTs) {
+                $latestArticleTs = $bestTs;
+            }
+        }
+
+        $issueLastmodByKey = [];
+        $latestIssueTs = 0;
+        $issueRows = DB::table('issues')
+            ->where('journal_id', $journalId)
+            ->where('published', 1)
+            ->select(['issue_id', 'url_path', 'last_modified', 'date_published'])
+            ->get();
+
+        foreach ($issueRows as $row) {
+            $bestTs = $this->maxTimestamp([
+                (string) ($row->last_modified ?? ''),
+                (string) ($row->date_published ?? ''),
+            ]);
+            if ($bestTs === null) {
+                continue;
+            }
+            $iso = date('c', $bestTs);
+            $issueLastmodByKey[(string) $row->issue_id] = $iso;
+            if (!empty($row->url_path)) {
+                $issueLastmodByKey[(string) $row->url_path] = $iso;
+            }
+            if ($bestTs > $latestIssueTs) {
+                $latestIssueTs = $bestTs;
+            }
+        }
+
+        $announcementLastmodById = [];
+        $latestAnnouncementTs = 0;
+        if ($context->getData('enableAnnouncements') == 1) {
+            $announcements = \PKP\announcement\Announcement::withContextIds([$journalId])
+                ->get(['announcement_id', 'date_posted']);
+            foreach ($announcements as $ann) {
+                $annId = $ann->id ?? null;
+                $rawPosted = $ann->datePosted ?? null;
+                $ts = $rawPosted instanceof \DateTimeInterface
+                    ? $rawPosted->getTimestamp()
+                    : $this->maxTimestamp([(string) $rawPosted]);
+                if (!$annId || $ts === null) {
+                    continue;
+                }
+                $announcementLastmodById[(string) $annId] = date('c', $ts);
+                if ($ts > $latestAnnouncementTs) {
+                    $latestAnnouncementTs = $ts;
+                }
+            }
+        }
+
+        $latestIssueIso = $latestIssueTs > 0 ? date('c', $latestIssueTs) : null;
+        $latestAnnouncementIso = $latestAnnouncementTs > 0 ? date('c', $latestAnnouncementTs) : null;
+        $maxContentTs = max($latestArticleTs, $latestIssueTs, $latestAnnouncementTs);
+        $fallbackIso = $maxContentTs > 0 ? date('c', $maxContentTs) : date('c');
+
+        foreach ($doc->documentElement->getElementsByTagName('url') as $urlNode) {
+            if (!$urlNode instanceof \DOMElement) {
+                continue;
+            }
+            if ($urlNode->getElementsByTagName('lastmod')->length > 0) {
+                continue;
+            }
+            $locNode = $urlNode->getElementsByTagName('loc')->item(0);
+            $loc = $locNode ? trim((string) $locNode->textContent) : '';
+            $path = (string) (parse_url($loc, PHP_URL_PATH) ?? '');
+
+            $lastmod = $fallbackIso;
+            if (preg_match('~/article/(?:view|download)/([^/?#]+)~', $path, $m)) {
+                $key = rawurldecode($m[1]);
+                $lastmod = $articleLastmodByKey[$key] ?? $fallbackIso;
+            } elseif (preg_match('~/issue/view/([^/?#]+)~', $path, $m)) {
+                $key = rawurldecode($m[1]);
+                $lastmod = $issueLastmodByKey[$key] ?? $latestIssueIso ?? $fallbackIso;
+            } elseif (preg_match('~/issue/(?:current|archive)/?$~', $path)) {
+                $lastmod = $latestIssueIso ?? $fallbackIso;
+            } elseif (preg_match('~/announcement/view/([^/?#]+)~', $path, $m)) {
+                $key = rawurldecode($m[1]);
+                $lastmod = $announcementLastmodById[$key] ?? $latestAnnouncementIso ?? $fallbackIso;
+            } elseif (preg_match('~/announcement/?$~', $path)) {
+                $lastmod = $latestAnnouncementIso ?? $fallbackIso;
+            }
+
+            $lastmodEl = $doc->createElement('lastmod', $lastmod);
+            $insertBefore = $urlNode->getElementsByTagName('changefreq')->item(0)
+                ?? $urlNode->getElementsByTagName('priority')->item(0);
+            if ($insertBefore) {
+                $urlNode->insertBefore($lastmodEl, $insertBefore);
+            } else {
+                $urlNode->appendChild($lastmodEl);
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Return the highest valid Unix timestamp from an array of date/datetime strings.
+     *
+     * @param array<int, string> $candidates
+     */
+    private function maxTimestamp(array $candidates): ?int
+    {
+        $max = null;
+        foreach ($candidates as $raw) {
+            $trimmed = trim($raw);
+            if ($trimmed === '') {
+                continue;
+            }
+            $ts = strtotime($trimmed);
+            if ($ts === false) {
+                continue;
+            }
+            if ($max === null || $ts > $max) {
+                $max = $ts;
+            }
+        }
+        return $max;
     }
 
     /**
