@@ -279,6 +279,9 @@
 		</svg>
 	</button>
 
+	{if $editorialWebMcpJson}
+		<script type="application/json" id="editorialWebMcpData">{$editorialWebMcpJson}</script>
+	{/if}
 	{load_script context="frontend"}
 	{call_hook name="Templates::Common::Footer::PageFooter"}
 </body>

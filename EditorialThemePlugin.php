@@ -218,6 +218,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         $min = Config::getVar('general', 'enable_minified') ? '.min' : '';
         $this->addScript('jQuery', $request->getBaseUrl() . '/js/build/jquery/jquery' . $min . '.js', ['baseUrl' => '']);
         $this->addScript('editorial-js', 'js/main.js');
+        $this->addScript('editorial-webmcp', 'js/webmcp.js');
 
         // Register navigation menu areas
         $this->addMenuArea(['primary', 'user']);
@@ -274,14 +275,32 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'editorialHasPln' => $hasPln,
         ];
 
+        $locale = Locale::getLocale();
+        $siteData = null;
+        $journalSummary = null;
+
         if ($context) {
             $policyData = $this->buildJournalComplianceData($request, $context, $countries, $hasPln);
             $data['editorialPolicy'] = $policyData;
             $data['editorialAccessLabel'] = $policyData['accessBadgeLabel'];
             $data['editorialReviewLabel'] = $policyData['reviewBadgeLabel'];
 
+            if ($this->isFrontendPageTemplate($template)) {
+                $journalSummary = $this->getCachedJournalSummary(
+                    $contextId,
+                    (string) $context->getPath(),
+                    trim((string) ($context->getLocalizedAcronym() ?: $context->getPath())),
+                    trim((string) $context->getLocalizedName()),
+                    $locale
+                );
+            }
+
             if ($template === 'frontend/pages/indexJournal.tpl') {
-                $stats = $this->rememberCached("editorial_theme_stats_{$contextId}", 300, fn (): array => $this->computeJournalStats($contextId));
+                $stats = $journalSummary ?? $this->rememberCached(
+                    "editorial_theme_stats_{$contextId}",
+                    300,
+                    fn (): array => $this->computeJournalStats($contextId)
+                );
                 $data['editorialTotalIssues'] = $stats['issues'];
                 $data['editorialTotalArticles'] = $stats['articles'];
             } elseif ($template === 'frontend/pages/about.tpl' && (bool) $this->getOption('showEditorialMetrics') && !$hasPfl) {
@@ -307,8 +326,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 }
             }
         } else {
-            $locale = Locale::getLocale();
-            $siteData = $this->rememberCached("editorial_theme_site_data_v3_{$locale}", 300, $this->computeSiteData(...));
+            $siteData = $this->rememberCached("editorial_theme_site_data_v4_{$locale}", 300, $this->computeSiteData(...));
             $data['editorialSiteNavJournals'] = $siteData['navJournals'];
             $data['editorialAccessLabel'] = __('plugins.themes.editorial.openAccess');
             $data['editorialReviewLabel'] = __('plugins.themes.editorial.peerReviewed');
@@ -323,6 +341,16 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 $data['editorialSiteTotalArticles'] = $siteData['totalArticles'];
                 $data['editorialSiteJournals'] = $siteData['journalsMeta'];
                 $data['editorialSiteLatestArticles'] = $siteData['latestArticles'];
+            }
+        }
+
+        if ($this->isFrontendPageTemplate($template)) {
+            $webMcpPayload = $this->buildWebMcpPayload($request, $context, $template, $templateMgr, $data, $siteData, $journalSummary);
+            if ($webMcpPayload !== null) {
+                $encodedWebMcp = $this->encodeSafeJson($webMcpPayload);
+                if ($encodedWebMcp !== null) {
+                    $data['editorialWebMcpJson'] = $encodedWebMcp;
+                }
             }
         }
 
@@ -1190,17 +1218,234 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         }
 
         if ($jsonLd !== null) {
-            $encoded = json_encode(
-                $jsonLd,
-                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE
-            );
-            if ($encoded !== false) {
+            $encoded = $this->encodeSafeJson($jsonLd);
+            if ($encoded !== null) {
                 $templateMgr->addHeader(
                     'editorialJsonLd',
                     '<script type="application/ld+json">' . $encoded . '</script>'
                 );
             }
         }
+    }
+
+    /**
+     * Encode data safely for embedding inside HTML <script> JSON containers.
+     */
+    private function encodeSafeJson(mixed $data): ?string
+    {
+        $encoded = json_encode(
+            $data,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE
+        );
+        return $encoded !== false ? $encoded : null;
+    }
+
+    /**
+     * Build dynamic read-only WebMCP payload for the current site or journal page.
+     *
+     * @return array<string, mixed>|null
+     */
+    private function buildWebMcpPayload(
+        Request $request,
+        ?Context $context,
+        string $template,
+        TemplateManager $templateMgr,
+        array $data,
+        ?array $siteData,
+        ?array $journalSummary
+    ): ?array {
+        $dispatcher = $request->getDispatcher();
+        $site = $request->getSite();
+        $siteTitle = trim((string) ($site?->getLocalizedTitle() ?? ''));
+        $indexingLabels = array_values(array_filter(array_map(
+            static fn (array $item): string => trim((string) ($item['label'] ?? '')),
+            (array) ($data['editorialIndexingItems'] ?? [])
+        )));
+
+        $buildSearchTemplate = static fn (string $url): string => $url . (str_contains($url, '?') ? '&' : '?') . 'query={query}';
+        $formatJournalEntry = static function (
+            string $name,
+            string $acronym,
+            string $url,
+            int $issues,
+            int $articles,
+            string $onlineIssn = '',
+            string $printIssn = '',
+            ?string $currentIssue = null
+        ): array {
+            $entry = [
+                'name' => $name,
+                'acronym' => $acronym,
+                'url' => $url,
+                'publishedIssues' => $issues,
+                'publishedArticles' => $articles,
+            ];
+            if ($onlineIssn !== '') {
+                $entry['eissn'] = $onlineIssn;
+            }
+            if ($printIssn !== '') {
+                $entry['issn'] = $printIssn;
+            }
+            if ($currentIssue !== null && $currentIssue !== '') {
+                $entry['currentIssue'] = $currentIssue;
+            }
+            return $entry;
+        };
+
+        $formatArticleLinks = static function (array $articles) use ($dispatcher, $request): array {
+            $formatted = [];
+            foreach ($articles as $item) {
+                $formatted[] = [
+                    'title' => (string) ($item['title'] ?? ''),
+                    'authors' => (string) ($item['authors'] ?? ''),
+                    'journal' => (string) ($item['journalName'] ?? ''),
+                    'journalAcronym' => (string) ($item['journalAcronym'] ?? ''),
+                    'datePublished' => (string) ($item['datePublished'] ?? ''),
+                    'url' => $dispatcher->url(
+                        $request,
+                        PKPApplication::ROUTE_PAGE,
+                        (string) ($item['journalPath'] ?? ''),
+                        'article',
+                        'view',
+                        [(string) ($item['articlePath'] ?? '')]
+                    ),
+                ];
+            }
+            return $formatted;
+        };
+
+        if (!$context) {
+            if (!$siteData) {
+                return null;
+            }
+            $siteUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, 'index');
+            $searchUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, 'index', 'search');
+
+            $journals = [];
+            $openAccessCount = 0;
+            foreach (($siteData['journalsMeta'] ?? []) as $jMeta) {
+                if (!empty($jMeta['isRestricted']) || !empty($jMeta['noPublish'])) {
+                    continue;
+                }
+                $journals[] = $formatJournalEntry(
+                    (string) ($jMeta['name'] ?? ''),
+                    (string) ($jMeta['acronym'] ?? ''),
+                    $dispatcher->url($request, PKPApplication::ROUTE_PAGE, (string) ($jMeta['path'] ?? '')),
+                    (int) ($jMeta['issues'] ?? 0),
+                    (int) ($jMeta['articles'] ?? 0),
+                    (string) ($jMeta['onlineIssn'] ?? ''),
+                    (string) ($jMeta['printIssn'] ?? ''),
+                    isset($jMeta['currentIssue']) ? (string) $jMeta['currentIssue'] : null
+                );
+                if (((int) ($jMeta['publishingMode'] ?? Journal::PUBLISHING_MODE_OPEN)) === Journal::PUBLISHING_MODE_OPEN) {
+                    $openAccessCount++;
+                }
+            }
+
+            $journalCount = count($journals);
+            $accessModel = ($openAccessCount > 0 && $openAccessCount === $journalCount)
+                ? 'Open access'
+                : ($openAccessCount > 0 ? 'Open access & mixed access' : 'Online archive');
+
+            $overview = [
+                'scope' => 'site',
+                'publisher' => $siteTitle !== '' ? $siteTitle : 'OJS Publishing Site',
+                'url' => $siteUrl,
+                'access' => $accessModel,
+                'peerReviewed' => $journalCount > 0,
+                'activeJournals' => $journalCount,
+                'publishedArticles' => (int) ($siteData['totalArticles'] ?? 0),
+                'publishedIssues' => (int) ($siteData['totalIssues'] ?? 0),
+                'searchUrl' => $searchUrl,
+                'searchUrlTemplate' => $buildSearchTemplate($searchUrl),
+                'journals' => $journals,
+            ];
+            if ($indexingLabels) {
+                $overview['indexing'] = $indexingLabels;
+            }
+
+            return [
+                'overview' => $overview,
+                'recentPublications' => $formatArticleLinks(array_slice((array) ($siteData['latestArticles'] ?? []), 0, 8)),
+            ];
+        }
+
+        $publishingMode = (int) ($context->getData('publishingMode') ?? Journal::PUBLISHING_MODE_OPEN);
+        $noPublish = $publishingMode === Journal::PUBLISHING_MODE_NONE;
+        $policy = (array) ($data['editorialPolicy'] ?? []);
+        $contextPath = (string) $context->getPath();
+        $journalName = trim((string) $context->getLocalizedName());
+        $acronym = trim((string) ($context->getLocalizedAcronym() ?: $contextPath));
+        $publisherName = trim((string) ($policy['publisherName'] ?? ''));
+        if ($publisherName === '') {
+            $publisherName = $siteTitle !== '' ? $siteTitle : $journalName;
+        }
+        $journalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath);
+        $searchUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'search');
+
+        $issuesCount = $noPublish ? 0 : (int) ($journalSummary['issues'] ?? 0);
+        $articlesCount = $noPublish ? 0 : (int) ($journalSummary['articles'] ?? 0);
+
+        $journalEntry = $formatJournalEntry(
+            $journalName,
+            $acronym,
+            $journalUrl,
+            $issuesCount,
+            $articlesCount,
+            (string) ($policy['onlineIssn'] ?? ''),
+            (string) ($policy['printIssn'] ?? ''),
+            (!$noPublish && isset($journalSummary['currentIssue'])) ? (string) $journalSummary['currentIssue'] : null
+        );
+
+        $overview = [
+            'scope' => 'journal',
+            'publisher' => $publisherName,
+            'journalName' => $journalName,
+            'acronym' => $acronym,
+            'url' => $journalUrl,
+            'siteUrl' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, 'index'),
+            'access' => !empty($policy['isOpenAccess']) ? 'Open access' : (string) ($policy['accessBadgeLabel'] ?? ''),
+            'peerReviewed' => !$noPublish,
+            'reviewMethod' => (string) ($policy['reviewBadgeLabel'] ?? ''),
+            'apc' => (string) ($policy['apcSummary'] ?? ''),
+            'activeJournals' => 1,
+            'publishedArticles' => $articlesCount,
+            'publishedIssues' => $issuesCount,
+            'searchUrl' => $searchUrl,
+            'searchUrlTemplate' => $buildSearchTemplate($searchUrl),
+            'journals' => [$journalEntry],
+        ];
+        if (!empty($policy['licenseUrl'])) {
+            $overview['licenseUrl'] = (string) $policy['licenseUrl'];
+        }
+        if ($indexingLabels) {
+            $overview['indexing'] = $indexingLabels;
+        }
+
+        if ($template === 'frontend/pages/article.tpl') {
+            $article = $templateMgr->getTemplateVars('article');
+            $publication = $templateMgr->getTemplateVars('publication');
+            if (
+                $article instanceof Submission
+                && $publication instanceof Publication
+                && $publication->getData('status') === PKPSubmission::STATUS_PUBLISHED
+            ) {
+                $overview['currentArticle'] = array_filter([
+                    'title' => trim((string) $publication->getLocalizedFullTitle(null, 'text')),
+                    'authors' => trim((string) $publication->getShortAuthorString()),
+                    'datePublished' => trim((string) ($publication->getData('datePublished') ?? '')),
+                    'doi' => trim((string) ($publication->getDoi() ?? '')),
+                    'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'article', 'view', [$article->getBestId()]),
+                ], static fn ($value): bool => $value !== '');
+            }
+        }
+
+        $recent = $noPublish ? [] : $formatArticleLinks((array) ($journalSummary['recentArticles'] ?? []));
+
+        return [
+            'overview' => $overview,
+            'recentPublications' => $recent,
+        ];
     }
 
     /**
@@ -1762,6 +2007,85 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
     }
 
     /**
+     * Get cached journal counts, current issue identification, and recent published articles.
+     */
+    private function getCachedJournalSummary(
+        int $contextId,
+        string $journalPath,
+        string $journalAcronym,
+        string $journalName,
+        string $locale
+    ): array {
+        return $this->rememberCached(
+            "editorial_theme_stats_v2_{$contextId}_{$locale}",
+            300,
+            function () use ($contextId, $journalPath, $journalAcronym, $journalName): array {
+                $stats = $this->computeJournalStats($contextId);
+                $currentIssue = Repo::issue()->getCurrent($contextId, true);
+                return [
+                    'issues' => $stats['issues'],
+                    'articles' => $stats['articles'],
+                    'currentIssue' => $currentIssue ? $currentIssue->getIssueIdentification() : null,
+                    'currentIssueCoverUrl' => $currentIssue ? $currentIssue->getLocalizedCoverImageUrl() : null,
+                    'recentArticles' => $this->fetchRecentJournalArticles(
+                        $contextId,
+                        $journalPath,
+                        $journalAcronym,
+                        $journalName,
+                        6
+                    ),
+                ];
+            }
+        );
+    }
+
+    /**
+     * Fetch latest published article summaries for a journal.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function fetchRecentJournalArticles(
+        int $journalId,
+        string $journalPath,
+        string $journalAcronym,
+        string $journalName,
+        int $limit = 2
+    ): array {
+        $items = [];
+        $recentSubs = Repo::submission()->getCollector()
+            ->filterByContextIds([$journalId])
+            ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
+            ->orderBy(SubmissionCollector::ORDERBY_DATE_PUBLISHED, SubmissionCollector::ORDER_DIR_DESC)
+            ->limit($limit)
+            ->getMany();
+
+        foreach ($recentSubs as $submission) {
+            $publication = $submission->getCurrentPublication();
+            if (!$publication) {
+                continue;
+            }
+            $title = trim(strip_tags((string) $publication->getLocalizedFullTitle(null, 'html')));
+            if ($title === '') {
+                continue;
+            }
+            $items[] = [
+                'id' => (int) $submission->getId(),
+                'articlePath' => (string) ($publication->getData('urlPath') ?: $submission->getId()),
+                'title' => $title,
+                'authors' => trim((string) $publication->getShortAuthorString()),
+                'datePublished' => (string) $publication->getData('datePublished'),
+                'pages' => trim((string) $publication->getData('pages')),
+                'journalId' => $journalId,
+                'journalPath' => $journalPath,
+                'journalAcronym' => $journalAcronym,
+                'journalName' => $journalName,
+            ];
+        }
+
+        return $items;
+    }
+
+    /**
      * Collect cached publisher-wide metrics, current issue metadata, and footer journal links.
      */
     private function computeSiteData(): array
@@ -1781,8 +2105,9 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             $journalPath = $journal->getPath();
             $journalName = $journal->getLocalizedName();
             $journalAcronym = $journal->getLocalizedAcronym() ?: $journalPath;
+            $publishingMode = (int) ($journal->getData('publishingMode') ?? Journal::PUBLISHING_MODE_OPEN);
             $isRestricted = (bool) $journal->getData('restrictSiteAccess');
-            $noOnlinePublish = ((int) $journal->getData('publishingMode')) === Journal::PUBLISHING_MODE_NONE;
+            $noOnlinePublish = $publishingMode === Journal::PUBLISHING_MODE_NONE;
 
             $navJournals[] = [
                 'id' => $journalId,
@@ -1811,6 +2136,12 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             $totalArticles += $stats['articles'];
 
             $journalsMeta[$journalId] = [
+                'name' => $journalName,
+                'acronym' => $journalAcronym,
+                'path' => $journalPath,
+                'onlineIssn' => trim((string) $journal->getData('onlineIssn')),
+                'printIssn' => trim((string) $journal->getData('printIssn')),
+                'publishingMode' => $publishingMode,
                 'issues' => $stats['issues'],
                 'articles' => $stats['articles'],
                 'currentIssue' => $currentIssue ? $currentIssue->getIssueIdentification() : null,
@@ -1819,34 +2150,8 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 'noPublish' => false,
             ];
 
-            $recentSubs = Repo::submission()->getCollector()
-                ->filterByContextIds([$journalId])
-                ->filterByStatus([PKPSubmission::STATUS_PUBLISHED])
-                ->orderBy(SubmissionCollector::ORDERBY_DATE_PUBLISHED, SubmissionCollector::ORDER_DIR_DESC)
-                ->limit(2)
-                ->getMany();
-
-            foreach ($recentSubs as $submission) {
-                $publication = $submission->getCurrentPublication();
-                if (!$publication) {
-                    continue;
-                }
-                $title = trim(strip_tags((string) $publication->getLocalizedFullTitle(null, 'html')));
-                if ($title === '') {
-                    continue;
-                }
-                $latestArticles[] = [
-                    'id' => (int) $submission->getId(),
-                    'articlePath' => (string) ($publication->getData('urlPath') ?: $submission->getId()),
-                    'title' => $title,
-                    'authors' => trim((string) $publication->getShortAuthorString()),
-                    'datePublished' => (string) $publication->getData('datePublished'),
-                    'pages' => trim((string) $publication->getData('pages')),
-                    'journalId' => $journalId,
-                    'journalPath' => $journalPath,
-                    'journalAcronym' => $journalAcronym,
-                    'journalName' => $journalName,
-                ];
+            foreach ($this->fetchRecentJournalArticles($journalId, $journalPath, $journalAcronym, $journalName, 2) as $articleItem) {
+                $latestArticles[] = $articleItem;
             }
         }
 

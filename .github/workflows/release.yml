@@ -41,7 +41,7 @@ jobs:
 
       - name: Run syntax checks
         run: |
-          node --check js/main.js
+          node --check js/main.js && node --check js/webmcp.js
           php -l EditorialThemePlugin.php
           php -l index.php
           php -r 'libxml_use_internal_errors(true); if (!simplexml_load_file("version.xml") || !simplexml_load_file("settings.xml")) { fwrite(STDERR, "Invalid XML\n"); exit(1); }'

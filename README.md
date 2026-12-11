@@ -12,12 +12,13 @@ A modern, standalone Tailwind v4 editorial theme for **Open Journal Systems (OJS
   - **Articles & Galleys**: Sticky desktop/mobile TOC rail, 1-click citation copy, configurable monthly download chart (`displayStats`: `none` / `bar` / `line`), stylized reference links, Publication Facts card integration, and full-viewport PDF/HTML galley viewer.
   - **Discovery & Auth**: Full-width responsive layouts for archives (grid/list toggle), search filters with clear link, announcements, editorial masthead/history, submissions, contact, ORCID, subscriptions, and two-column login/register screens with password toggles and OpenID provider styling.
 - **Responsive, Accessible & Print Ready**: Minimal mobile padding, focus-trapped mobile drawer with active-route indicators, RTL styling, reduced-motion support, and print stylesheet.
+- **Standards, SEO & WebMCP Integration**: DOAJ/Scopus/COPE policy sections, site-wide canonical URLs/Open Graph/Schema.org JSON-LD, Highwire Press fallback tags, and CSP-safe external client-side WebMCP (`get_journal_overview`, `get_recent_publications`) via `js/webmcp.js`.
 
 ## Installation
 
 ### Option 1: Install from GitHub Releases (Recommended for OJS Servers)
 
-1. Download `editorial-v1.1.1.tar.gz` from [GitHub Releases](https://github.com/shubashbiswas/editorial/releases).
+1. Download `editorial-v1.2.0.tar.gz` from [GitHub Releases](https://github.com/shubashbiswas/editorial/releases).
 2. In your OJS Dashboard, navigate to **Website Settings → Plugins → Upload A New Plugin** and upload the `.tar.gz` archive.
 3. Enable **Editorial Tailwind Theme** under **Installed Plugins**.
 4. Open **Website Settings → Appearance → Theme**, select **Editorial Tailwind Theme**, and configure your palette, surface color mode, hero headline, stats strip, download chart, and indexing list.

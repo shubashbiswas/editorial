@@ -4,6 +4,15 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.2.0] - 2026-12-11
+
+### Added
+- **Client-Side WebMCP Tool Registration**:
+  - Added CSP-safe external `js/webmcp.js` loaded via `EditorialThemePlugin::init()` (`editorial-webmcp`) using `document.modelContext || navigator.modelContext` and non-executing `<script type="application/json" id="editorialWebMcpData">` in `templates/frontend/components/footer.tpl`.
+  - Registers read-only (`readOnlyHint: true`) `get_journal_overview` and `get_recent_publications` tools backed dynamically by live cached site-wide (`editorial_theme_site_data_v4_{$locale}`) and single-journal (`editorial_theme_stats_v2_{$contextId}_{$locale}`) OJS metadata, including publisher/journal names, acronyms, eISSN/ISSN, access mode, peer-review method, indexing labels, active/published counts, search URL template, and current published article metadata while excluding `restrictSiteAccess` and `PUBLISHING_MODE_NONE` journals.
+  - Added `Promise.resolve(...)` and `try/catch` wrapping around `registerTool()` so implementations returning `undefined` or rejecting Promises fail gracefully without uncaught runtime errors.
+  - Added `js/webmcp.js` syntax checking to `.github/workflows/ci.yml` and `.github/workflows/release.yml`.
+
 ## [1.1.1] - 2026-12-11
 
 ### Security

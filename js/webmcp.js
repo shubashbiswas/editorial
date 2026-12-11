@@ -1,0 +1,121 @@
+/**
+ * OJS Editorial Theme — WebMCP Client-Side Tool Registration
+ *
+ * Exposes read-only publisher, journal portfolio, and recent publication metadata
+ * to browser AI agents via the W3C WebMCP imperative API
+ * (document.modelContext / navigator.modelContext) from an external script for CSP safety.
+ */
+(function () {
+  'use strict';
+
+  const context = document.modelContext || navigator.modelContext;
+  if (!context || typeof context.registerTool !== 'function') {
+    return;
+  }
+
+  const dataEl = document.getElementById('editorialWebMcpData');
+  if (!dataEl || !dataEl.textContent) {
+    return;
+  }
+
+  let payload;
+  try {
+    payload = JSON.parse(dataEl.textContent);
+  } catch (error) {
+    console.error('WebMCP context JSON parse failed:', error);
+    return;
+  }
+
+  if (!payload || typeof payload !== 'object') {
+    return;
+  }
+
+  function registerSafeTool(toolDefinition) {
+    try {
+      Promise.resolve(context.registerTool(toolDefinition)).catch(function (error) {
+        console.error('WebMCP registration failed:', error);
+      });
+    } catch (error) {
+      console.error('WebMCP registration failed:', error);
+    }
+  }
+
+  function formatToolResult(data) {
+    return {
+      content: [
+        {
+          type: 'text',
+          text: JSON.stringify(data, null, 2)
+        }
+      ],
+      structuredContent: data
+    };
+  }
+
+  const overview = payload.overview && typeof payload.overview === 'object'
+    ? payload.overview
+    : null;
+  const recentPublications = Array.isArray(payload.recentPublications)
+    ? payload.recentPublications
+    : [];
+
+  if (overview) {
+    const label = overview.publisher || overview.journalName || document.title || 'OJS Publishing Site';
+    const description = overview.scope === 'journal'
+      ? 'Returns live metadata for ' + label + ', including ISSN, open access policy, peer-review method, indexing, and publication counts.'
+      : 'Returns an overview of ' + label + ' and its active scholarly journal portfolio.';
+
+    registerSafeTool({
+      name: 'get_journal_overview',
+      description: description,
+      inputSchema: {
+        type: 'object',
+        properties: {},
+        additionalProperties: false
+      },
+      annotations: {
+        readOnlyHint: true
+      },
+      execute: async function () {
+        return formatToolResult(overview);
+      }
+    });
+  }
+
+  if (recentPublications.length > 0) {
+    const publisherLabel = (overview && (overview.publisher || overview.journalName)) || document.title || 'OJS';
+    registerSafeTool({
+      name: 'get_recent_publications',
+      description: 'Returns recently published scholarly articles on ' + publisherLabel + ', optionally filtered by journal acronym.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          journalAcronym: {
+            type: 'string',
+            description: 'Optional journal acronym filter (case-insensitive).'
+          }
+        },
+        additionalProperties: false
+      },
+      annotations: {
+        readOnlyHint: true
+      },
+      execute: async function (args) {
+        const filter = args && typeof args.journalAcronym === 'string'
+          ? args.journalAcronym.trim().toUpperCase()
+          : '';
+        const publications = filter
+          ? recentPublications.filter(function (item) {
+              return String(item.journalAcronym || '').toUpperCase() === filter;
+            })
+          : recentPublications;
+
+        return formatToolResult({
+          publisher: publisherLabel,
+          count: publications.length,
+          publications: publications
+        });
+      }
+    });
+  }
+})();

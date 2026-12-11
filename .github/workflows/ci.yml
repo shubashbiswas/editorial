@@ -30,7 +30,7 @@ jobs:
         run: git diff --exit-code styles/dist/output.css
 
       - name: Validate JS syntax
-        run: node --check js/main.js
+        run: node --check js/main.js && node --check js/webmcp.js
 
       - name: Setup PHP & validate syntax
         uses: shivammathur/setup-php@v2
