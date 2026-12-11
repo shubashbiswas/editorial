@@ -8,9 +8,14 @@
 (function () {
   'use strict';
 
-  const context = document.modelContext || navigator.modelContext;
-  if (!context || typeof context.registerTool !== 'function') {
-    return;
+  function getModelContext() {
+    if (document.modelContext && typeof document.modelContext.registerTool === 'function') {
+      return document.modelContext;
+    }
+    if (navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
+      return navigator.modelContext;
+    }
+    return null;
   }
 
   const dataEl = document.getElementById('editorialWebMcpData');
@@ -30,16 +35,6 @@
     return;
   }
 
-  function registerSafeTool(toolDefinition) {
-    try {
-      Promise.resolve(context.registerTool(toolDefinition)).catch(function (error) {
-        console.error('WebMCP registration failed:', error);
-      });
-    } catch (error) {
-      console.error('WebMCP registration failed:', error);
-    }
-  }
-
   function formatToolResult(data) {
     return {
       content: [
@@ -52,70 +47,100 @@
     };
   }
 
-  const overview = payload.overview && typeof payload.overview === 'object'
-    ? payload.overview
-    : null;
-  const recentPublications = Array.isArray(payload.recentPublications)
-    ? payload.recentPublications
-    : [];
+  let toolsRegistered = false;
 
-  if (overview) {
-    const label = overview.publisher || overview.journalName || document.title || 'OJS Publishing Site';
-    const description = overview.scope === 'journal'
-      ? 'Returns live metadata for ' + label + ', including ISSN, open access policy, peer-review method, indexing, and publication counts.'
-      : 'Returns an overview of ' + label + ' and its active scholarly journal portfolio.';
+  function registerAllTools() {
+    if (toolsRegistered) {
+      return true;
+    }
 
-    registerSafeTool({
-      name: 'get_journal_overview',
-      description: description,
-      inputSchema: {
-        type: 'object',
-        properties: {},
-        additionalProperties: false
-      },
-      annotations: {
-        readOnlyHint: true
-      },
-      execute: async function () {
-        return formatToolResult(overview);
+    const context = getModelContext();
+    if (!context) {
+      return false;
+    }
+
+    function registerSafeTool(toolDefinition) {
+      try {
+        Promise.resolve(context.registerTool(toolDefinition)).catch(function (error) {
+          console.error('WebMCP registration failed:', error);
+        });
+      } catch (error) {
+        console.error('WebMCP registration failed:', error);
       }
-    });
+    }
+
+    const overview = payload.overview && typeof payload.overview === 'object'
+      ? payload.overview
+      : null;
+    const recentPublications = Array.isArray(payload.recentPublications)
+      ? payload.recentPublications
+      : [];
+
+    if (overview) {
+      const label = overview.publisher || overview.journalName || document.title || 'OJS Publishing Site';
+      const description = overview.scope === 'journal'
+        ? 'Returns live metadata for ' + label + ', including ISSN, open access policy, peer-review method, indexing, and publication counts.'
+        : 'Returns an overview of ' + label + ' and its active scholarly journal portfolio.';
+
+      registerSafeTool({
+        name: 'get_journal_overview',
+        description: description,
+        inputSchema: {
+          type: 'object',
+          properties: {},
+          additionalProperties: false
+        },
+        annotations: {
+          readOnlyHint: true
+        },
+        execute: async function () {
+          return formatToolResult(overview);
+        }
+      });
+    }
+
+    if (recentPublications.length > 0) {
+      const publisherLabel = (overview && (overview.publisher || overview.journalName)) || document.title || 'OJS';
+      registerSafeTool({
+        name: 'get_recent_publications',
+        description: 'Returns recently published scholarly articles on ' + publisherLabel + ', optionally filtered by journal acronym.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            journalAcronym: {
+              type: 'string',
+              description: 'Optional journal acronym filter (case-insensitive).'
+            }
+          },
+          additionalProperties: false
+        },
+        annotations: {
+          readOnlyHint: true
+        },
+        execute: async function (args) {
+          const filter = args && typeof args.journalAcronym === 'string'
+            ? args.journalAcronym.trim().toUpperCase()
+            : '';
+          const publications = filter
+            ? recentPublications.filter(function (item) {
+                return String(item.journalAcronym || '').toUpperCase() === filter;
+              })
+            : recentPublications;
+
+          return formatToolResult({
+            publisher: publisherLabel,
+            count: publications.length,
+            publications: publications
+          });
+        }
+      });
+    }
+
+    toolsRegistered = true;
+    return true;
   }
 
-  if (recentPublications.length > 0) {
-    const publisherLabel = (overview && (overview.publisher || overview.journalName)) || document.title || 'OJS';
-    registerSafeTool({
-      name: 'get_recent_publications',
-      description: 'Returns recently published scholarly articles on ' + publisherLabel + ', optionally filtered by journal acronym.',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          journalAcronym: {
-            type: 'string',
-            description: 'Optional journal acronym filter (case-insensitive).'
-          }
-        },
-        additionalProperties: false
-      },
-      annotations: {
-        readOnlyHint: true
-      },
-      execute: async function (args) {
-        const filter = args && typeof args.journalAcronym === 'string'
-          ? args.journalAcronym.trim().toUpperCase()
-          : '';
-        const publications = filter
-          ? recentPublications.filter(function (item) {
-              return String(item.journalAcronym || '').toUpperCase() === filter;
-            })
-          : recentPublications;
-
-        return formatToolResult({
-          publisher: publisherLabel,
-          count: publications.length,
-          publications: publications
-        });
-      }
-    });
+  if (!registerAllTools() && document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', registerAllTools, { once: true });
   }
 })();

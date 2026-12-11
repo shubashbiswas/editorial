@@ -44,7 +44,7 @@
 				{capture name="siteHeroSearchUrl"}{url router=PKP\core\PKPApplication::ROUTE_PAGE page="search" escape=false}{/capture}
 				{assign var=siteHeroSearchParams value=[]}
 				{$smarty.capture.siteHeroSearchUrl|parse_url:$smarty.const.PHP_URL_QUERY|default:""|parse_str:$siteHeroSearchParams}
-				<form method="get" action="{$smarty.capture.siteHeroSearchUrl|strtok:"?"|escape}" role="search" class="max-w-2xl pt-1">
+				<form method="get" action="{$smarty.capture.siteHeroSearchUrl|strtok:"?"|escape}" role="search" toolname="search_articles" tooldescription="Search published scholarly articles across all active journals on this site." class="max-w-2xl pt-1">
 					{foreach from=$siteHeroSearchParams key=paramKey item=paramValue}
 						<input type="hidden" name="{$paramKey|escape}" value="{$paramValue|escape}"/>
 					{/foreach}
@@ -60,6 +60,7 @@
 								type="search"
 								name="query"
 								autocomplete="off"
+								toolparamdescription="Keywords, article title, author name, or topic to search."
 								placeholder="{translate|escape key="plugins.themes.editorial.site.heroSearchPlaceholder"}"
 								class="w-full min-w-0 border-0 bg-transparent py-2.5 text-base text-ink placeholder:text-ink-3 focus:outline-none"
 							/>

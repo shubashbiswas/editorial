@@ -380,6 +380,24 @@ msgstr "Editorial Turnaround Metrics"
 msgid "plugins.themes.editorial.option.showEditorialMetrics.option"
 msgstr "Show cached acceptance rate and peer-review turnaround summary on the About page when Publication Facts Label (PFL) is not active."
 
+msgid "plugins.themes.editorial.option.organizationPhone.label"
+msgstr "Organization Telephone (Optional)"
+
+msgid "plugins.themes.editorial.option.organizationPhone.description"
+msgstr "Optional editorial or publisher telephone number for Schema.org Organization metadata (falls back to the first public journal contact phone if left blank)."
+
+msgid "plugins.themes.editorial.option.organizationAddress.label"
+msgstr "Organization Mailing Address (Optional)"
+
+msgid "plugins.themes.editorial.option.organizationAddress.description"
+msgstr "Optional street/city mailing address for Schema.org PostalAddress metadata (falls back to journal mailing address settings if left blank)."
+
+msgid "plugins.themes.editorial.option.organizationSameAs.label"
+msgstr "Organization Social & Directory Profiles (sameAs)"
+
+msgid "plugins.themes.editorial.option.organizationSameAs.description"
+msgstr "Optional external profile URLs (one per line or comma-separated, e.g., LinkedIn, X/Twitter, DOAJ, ROR, Wikidata, Crossref) for Schema.org Organization sameAs links."
+
 msgid "plugins.themes.editorial.delayedOpenAccess"
 msgstr "Delayed Open Access"
 

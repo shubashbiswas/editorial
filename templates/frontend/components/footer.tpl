@@ -204,13 +204,16 @@
 								{translate key="plugins.themes.editorial.site.contactPublisher"}
 							</h4>
 							<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
+								{if $editorialSiteContactUrl}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteContactUrl|escape}">{translate key="about.contact"}</a></li>
+								{/if}
 								{if $editorialSiteContactName}
 									<li class="text-paper/85">{$editorialSiteContactName|escape}</li>
 								{/if}
 								{if $editorialSiteContactEmail}
 									<li><a class="hover:text-accent-tint transition-colors break-all" href="mailto:{$editorialSiteContactEmail|escape:"url"}">{$editorialSiteContactEmail|escape}</a></li>
 								{/if}
-								{if !$editorialSiteContactName && !$editorialSiteContactEmail}
+								{if !$editorialSiteContactUrl && !$editorialSiteContactName && !$editorialSiteContactEmail}
 									<li class="text-paper/65">{$editorialAccessLabel|default:"Open Access"|escape} &middot; {$editorialReviewLabel|default:"Peer Reviewed"|escape}</li>
 								{/if}
 							</ul>

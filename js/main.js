@@ -614,7 +614,7 @@
     prevBtn.setAttribute('aria-label', 'Previous');
     nextBtn.setAttribute('aria-label', 'Next');
     const stepPx = () => Math.max(280, Math.round(track.clientWidth * 0.75));
-    const smoothOpt = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+    const smoothOpt = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
     prevBtn.addEventListener('click', () => track.scrollBy({ left: -stepPx(), behavior: smoothOpt }));
     nextBtn.addEventListener('click', () => track.scrollBy({ left: stepPx(), behavior: smoothOpt }));
   });
@@ -627,7 +627,7 @@
     window.addEventListener('scroll', toggleBackToTop, { passive: true });
     toggleBackToTop();
     backToTopBtn.addEventListener('click', () => {
-      const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+      const behavior = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
       window.scrollTo({ top: 0, behavior });
     });
   }

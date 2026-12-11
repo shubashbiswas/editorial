@@ -196,6 +196,24 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'default' => false,
         ]);
 
+        $this->addOption('organizationPhone', 'FieldText', [
+            'label' => __('plugins.themes.editorial.option.organizationPhone.label'),
+            'description' => __('plugins.themes.editorial.option.organizationPhone.description'),
+            'default' => '',
+        ]);
+
+        $this->addOption('organizationAddress', 'FieldText', [
+            'label' => __('plugins.themes.editorial.option.organizationAddress.label'),
+            'description' => __('plugins.themes.editorial.option.organizationAddress.description'),
+            'default' => '',
+        ]);
+
+        $this->addOption('organizationSameAs', 'FieldTextarea', [
+            'label' => __('plugins.themes.editorial.option.organizationSameAs.label'),
+            'description' => __('plugins.themes.editorial.option.organizationSameAs.description'),
+            'default' => '',
+        ]);
+
         // Load Google Fonts non-blockingly via <link> rather than CSS @import
         $this->addStyle(
             'editorial-fonts',
@@ -326,7 +344,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 }
             }
         } else {
-            $siteData = $this->rememberCached("editorial_theme_site_data_v5_{$locale}", 300, $this->computeSiteData(...));
+            $siteData = $this->rememberCached("editorial_theme_site_data_v6_{$locale}", 300, $this->computeSiteData(...));
             $data['editorialSiteNavJournals'] = $siteData['navJournals'];
             $data['editorialAccessLabel'] = __('plugins.themes.editorial.openAccess');
             $data['editorialReviewLabel'] = __('plugins.themes.editorial.peerReviewed');
@@ -334,6 +352,19 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             if ($site) {
                 $data['editorialSiteContactName'] = trim((string) $site->getLocalizedData('contactName'));
                 $data['editorialSiteContactEmail'] = trim((string) $site->getLocalizedData('contactEmail'));
+            }
+            foreach ((array) ($siteData['journalsMeta'] ?? []) as $jMeta) {
+                if (!empty($jMeta['isRestricted']) || !empty($jMeta['noPublish']) || empty($jMeta['path'])) {
+                    continue;
+                }
+                $data['editorialSiteContactUrl'] = $request->getDispatcher()->url(
+                    $request,
+                    PKPApplication::ROUTE_PAGE,
+                    (string) $jMeta['path'],
+                    'about',
+                    'contact'
+                );
+                break;
             }
             if ($template === 'frontend/pages/indexSite.tpl') {
                 $data['editorialSiteJournalCount'] = $siteData['journalCount'];
@@ -1226,6 +1257,25 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 );
             }
         }
+
+        if (str_starts_with($template, 'frontend/pages/') && PHP_SAPI !== 'cli' && !headers_sent()) {
+            $linkHeader = $this->buildResourceLinkHeader($request);
+            if ($linkHeader !== '') {
+                header('Link: ' . $linkHeader, false);
+            }
+        }
+    }
+
+    /**
+     * Build an RFC 8288 Link header advertising the site's llms.txt resource.
+     */
+    private function buildResourceLinkHeader(Request $request): string
+    {
+        $baseUrl = rtrim((string) $request->getBaseUrl(), '/');
+        if ($baseUrl === '') {
+            return '';
+        }
+        return '<' . $baseUrl . '/llms.txt>; rel="alternate"; type="text/markdown"; title="llms.txt"';
     }
 
     /**
@@ -1844,19 +1894,26 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         }
         $contactEmail = trim((string) ($data['editorialSiteContactEmail'] ?? ''));
         $contactName = trim((string) ($data['editorialSiteContactName'] ?? ''));
-        if ($contactEmail !== '' || $contactName !== '') {
-            $contactPoint = [
-                '@type' => 'ContactPoint',
-                'contactType' => 'editorial office',
-            ];
-            if ($contactEmail !== '') {
-                $contactPoint['email'] = $contactEmail;
+        $phone = trim((string) $this->getOption('organizationPhone'));
+        $address = trim((string) $this->getOption('organizationAddress'));
+        $countryName = '';
+        $countries = (array) ($data['editorialCountries'] ?? []);
+        foreach ((array) ($data['editorialSiteJournals'] ?? []) as $jMeta) {
+            if (!empty($jMeta['isRestricted']) || !empty($jMeta['noPublish'])) {
+                continue;
             }
-            if ($contactName !== '') {
-                $contactPoint['name'] = $contactName;
+            if ($phone === '' && !empty($jMeta['contactPhone'])) {
+                $phone = trim((string) $jMeta['contactPhone']);
             }
-            $organizationNode['contactPoint'] = $contactPoint;
+            if ($address === '' && !empty($jMeta['mailingAddress'])) {
+                $address = trim((string) $jMeta['mailingAddress']);
+            }
+            if ($countryName === '' && !empty($jMeta['country'])) {
+                $code = strtoupper(trim((string) $jMeta['country']));
+                $countryName = $countries[$code] ?? $code;
+            }
         }
+        $this->applyOrganizationContactAndAddress($organizationNode, $phone, $address, $countryName, $contactEmail, $contactName);
 
         $websiteNode = [
             '@type' => 'WebSite',
@@ -2115,6 +2172,77 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
     }
 
     /**
+     * Parse and validate external social/directory profile URLs for Schema.org sameAs.
+     */
+    private function getOrganizationSameAsUrls(): array
+    {
+        $raw = trim((string) $this->getOption('organizationSameAs'));
+        if ($raw === '') {
+            return [];
+        }
+        $parts = preg_split('/[\r\n,]+/u', $raw) ?: [];
+        $urls = [];
+        foreach ($parts as $part) {
+            $candidate = trim($part);
+            if ($candidate === '' || filter_var($candidate, FILTER_VALIDATE_URL) === false) {
+                continue;
+            }
+            $scheme = strtolower((string) parse_url($candidate, PHP_URL_SCHEME));
+            if ($scheme !== 'http' && $scheme !== 'https') {
+                continue;
+            }
+            $urls[$candidate] = $candidate;
+        }
+        return array_values($urls);
+    }
+
+    /**
+     * Populate telephone, PostalAddress, ContactPoint, and sameAs fields on a Schema.org Organization node.
+     */
+    private function applyOrganizationContactAndAddress(
+        array &$organizationNode,
+        string $phone,
+        string $address,
+        string $countryName,
+        string $email,
+        string $contactName
+    ): void {
+        if ($phone !== '') {
+            $organizationNode['telephone'] = $phone;
+        }
+        if ($address !== '' || $countryName !== '') {
+            $postal = ['@type' => 'PostalAddress'];
+            if ($address !== '') {
+                $postal['streetAddress'] = $address;
+            }
+            if ($countryName !== '') {
+                $postal['addressCountry'] = $countryName;
+            }
+            $organizationNode['address'] = $postal;
+        }
+        if ($email !== '' || $phone !== '' || $contactName !== '') {
+            $contactPoint = [
+                '@type' => 'ContactPoint',
+                'contactType' => 'editorial office',
+            ];
+            if ($email !== '') {
+                $contactPoint['email'] = $email;
+            }
+            if ($phone !== '') {
+                $contactPoint['telephone'] = $phone;
+            }
+            if ($contactName !== '') {
+                $contactPoint['name'] = $contactName;
+            }
+            $organizationNode['contactPoint'] = $contactPoint;
+        }
+        $sameAsUrls = $this->getOrganizationSameAsUrls();
+        if ($sameAsUrls) {
+            $organizationNode['sameAs'] = count($sameAsUrls) === 1 ? $sameAsUrls[0] : $sameAsUrls;
+        }
+    }
+
+    /**
      * Build Schema.org graph for journal landing page (`Periodical`, `WebSite`, `CollectionPage`, `ItemList`, `ScholarlyArticle`).
      */
     private function buildJournalJsonLd(
@@ -2149,20 +2277,13 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             $organizationNode['url'] = $policyData['publisherUrl'];
         }
         $contactEmail = trim((string) $context->getData('contactEmail'));
-        $contactPhone = trim((string) $context->getData('contactPhone'));
-        if ($contactEmail !== '' || $contactPhone !== '') {
-            $contactPoint = [
-                '@type' => 'ContactPoint',
-                'contactType' => 'editorial office',
-            ];
-            if ($contactEmail !== '') {
-                $contactPoint['email'] = $contactEmail;
-            }
-            if ($contactPhone !== '') {
-                $contactPoint['telephone'] = $contactPhone;
-            }
-            $organizationNode['contactPoint'] = $contactPoint;
+        $contactPhone = trim((string) $context->getData('contactPhone')) ?: trim((string) $this->getOption('organizationPhone'));
+        $mailingAddress = trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $context->getData('mailingAddress'))));
+        if ($mailingAddress === '') {
+            $mailingAddress = trim((string) $this->getOption('organizationAddress'));
         }
+        $countryName = trim((string) ($policyData['countryName'] ?? ''));
+        $this->applyOrganizationContactAndAddress($organizationNode, $contactPhone, $mailingAddress, $countryName, $contactEmail, '');
 
         $issns = array_values(array_unique(array_filter([
             $policyData['onlineIssn'] ?? '',
@@ -2183,6 +2304,11 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         }
         if ($issns) {
             $periodicalNode['issn'] = count($issns) === 1 ? $issns[0] : $issns;
+            $issnUrls = array_map(
+                static fn(string $issn): string => 'https://portal.issn.org/resource/ISSN/' . rawurlencode(trim($issn)),
+                $issns
+            );
+            $periodicalNode['sameAs'] = count($issnUrls) === 1 ? $issnUrls[0] : $issnUrls;
         }
         if (!empty($policyData['licenseUrl'])) {
             $periodicalNode['license'] = $policyData['licenseUrl'];
@@ -2591,6 +2717,9 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 'onlineIssn' => trim((string) $journal->getData('onlineIssn')),
                 'printIssn' => trim((string) $journal->getData('printIssn')),
                 'publishingMode' => $publishingMode,
+                'contactPhone' => trim((string) $journal->getData('contactPhone')),
+                'mailingAddress' => trim((string) preg_replace('/\s+/u', ' ', strip_tags((string) $journal->getData('mailingAddress')))),
+                'country' => strtoupper(trim((string) $journal->getData('country'))),
                 'issues' => $stats['issues'],
                 'articles' => $stats['articles'],
                 'currentIssue' => $currentIssue ? $currentIssue->getIssueIdentification() : null,

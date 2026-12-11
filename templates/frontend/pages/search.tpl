@@ -15,7 +15,7 @@
 	{assign var=formUrlParameters value=[]}{* Prevent Smarty warning *}
 	{$smarty.capture.searchFormUrl|parse_url:$smarty.const.PHP_URL_QUERY|default:""|parse_str:$formUrlParameters}
 
-	<form class="cmp_form" method="get" action="{$smarty.capture.searchFormUrl|strtok:"?"|escape}" role="search">
+	<form class="cmp_form" method="get" action="{$smarty.capture.searchFormUrl|strtok:"?"|escape}" role="search" toolname="search_articles" tooldescription="Search published scholarly articles by keyword, author, journal, or publication date range.">
 		{foreach from=$formUrlParameters key=paramKey item=paramValue}
 			<input type="hidden" name="{$paramKey|escape}" value="{$paramValue|escape}"/>
 		{/foreach}
@@ -44,7 +44,7 @@
 					</span>
 					<div class="min-w-0 flex-1">
 						{block name=searchQuery}
-							<input type="text" id="query" name="query" value="{$query|escape}" class="query !w-full !border-0 !bg-transparent !px-2 !py-3 !font-serif !text-xl text-ink placeholder:text-ink-3 focus:!outline-none focus:!shadow-none" placeholder="{translate|escape key="plugins.themes.editorial.searchPlaceholder"}">
+							<input type="text" id="query" name="query" value="{$query|escape}" toolparamdescription="Search query keywords, title, or topic." class="query !w-full !border-0 !bg-transparent !px-2 !py-3 !font-serif !text-xl text-ink placeholder:text-ink-3 focus:!outline-none focus:!shadow-none" placeholder="{translate|escape key="plugins.themes.editorial.searchPlaceholder"}">
 						{/block}
 					</div>
 					<button class="submit inline-flex items-center justify-center gap-2 bg-ink px-6 py-3.5 text-sm font-medium text-paper hover:bg-accent-deep transition-colors cursor-pointer" type="submit">
@@ -76,7 +76,7 @@
 									{translate key="search.author"}
 								</label>
 								{block name=searchAuthors}
-									<input type="text" id="authors" name="authors" value="{$authors|escape}" class="min-h-11 w-full rounded-lg border border-rule-2 bg-paper px-3 py-2.5 text-base sm:text-sm text-ink focus:border-accent focus:outline-none">
+									<input type="text" id="authors" name="authors" value="{$authors|escape}" toolparamdescription="Optional author name filter." class="min-h-11 w-full rounded-lg border border-rule-2 bg-paper px-3 py-2.5 text-base sm:text-sm text-ink focus:border-accent focus:outline-none">
 								{/block}
 							</div>
 
@@ -85,7 +85,7 @@
 									<label class="label label_contexts block font-mono text-[11px] uppercase tracking-wider text-ink-3" for="searchJournal">
 										{translate key="search.journal"}
 									</label>
-									<select name="searchJournal" id="searchJournal" class="min-h-11 w-full rounded-lg border border-rule-2 bg-paper px-3 py-2.5 text-base sm:text-sm text-ink focus:border-accent focus:outline-none">
+									<select name="searchJournal" id="searchJournal" toolparamdescription="Optional journal ID filter." class="min-h-11 w-full rounded-lg border border-rule-2 bg-paper px-3 py-2.5 text-base sm:text-sm text-ink focus:border-accent focus:outline-none">
 										<option></option>
 										{foreach from=$searchableContexts item="searchableContext"}
 											<option value="{$searchableContext->id}" {if $searchJournal == $searchableContext->id}selected{/if}>
