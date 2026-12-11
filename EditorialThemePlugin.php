@@ -326,7 +326,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 }
             }
         } else {
-            $siteData = $this->rememberCached("editorial_theme_site_data_v4_{$locale}", 300, $this->computeSiteData(...));
+            $siteData = $this->rememberCached("editorial_theme_site_data_v5_{$locale}", 300, $this->computeSiteData(...));
             $data['editorialSiteNavJournals'] = $siteData['navJournals'];
             $data['editorialAccessLabel'] = __('plugins.themes.editorial.openAccess');
             $data['editorialReviewLabel'] = __('plugins.themes.editorial.peerReviewed');
@@ -357,7 +357,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         $templateMgr->assign($data);
 
         if ($this->isFrontendPageTemplate($template)) {
-            $this->applyPageSeoAndSchema($templateMgr, $template, $request, $context, $data);
+            $this->applyPageSeoAndSchema($templateMgr, $template, $request, $context, $data, $journalSummary);
         }
 
         return false;
@@ -813,7 +813,8 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         string $template,
         Request $request,
         ?Context $context,
-        array $data
+        array $data,
+        ?array $journalSummary = null
     ): void {
         $dispatcher = $request->getDispatcher();
         $requestedPage = (string) $request->getRequestedPage();
@@ -841,6 +842,11 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                     $ogImage = $request->getBaseUrl() . '/' . Config::getVar('files', 'public_files_dir') . '/journals/' . $context->getId() . '/' . rawurlencode((string) $homepageImg['uploadName']);
                 }
             }
+        } else {
+            $siteLogo = $request->getSite()?->getLocalizedData('pageHeaderTitleImage');
+            if (is_array($siteLogo) && !empty($siteLogo['uploadName'])) {
+                $ogImage = $request->getBaseUrl() . '/' . Config::getVar('files', 'public_files_dir') . '/site/' . rawurlencode((string) $siteLogo['uploadName']);
+            }
         }
 
         switch ($template) {
@@ -855,7 +861,17 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                     $ogImage = (string) $issue->getLocalizedCoverImageUrl();
                 }
                 if ($context) {
-                    $jsonLd = $this->buildJournalJsonLd($request, $context, $canonicalUrl, $metaDescription, $data['editorialPolicy'] ?? []);
+                    $jsonLd = $this->buildJournalJsonLd(
+                        $request,
+                        $context,
+                        $templateMgr,
+                        $canonicalUrl,
+                        $ogTitle,
+                        $metaDescription,
+                        $data['editorialPolicy'] ?? [],
+                        $issue instanceof Issue ? $issue : null,
+                        $journalSummary
+                    );
                 }
                 break;
 
@@ -866,31 +882,15 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 $metaDescription = $this->summarizeText(
                     (string) ($site?->getLocalizedAbout() ?: __('plugins.themes.editorial.site.discoverResearchDesc'))
                 );
-                $siteSearchUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, 'index', 'search');
-                $jsonLd = [
-                    '@context' => 'https://schema.org',
-                    '@graph' => [
-                        [
-                            '@type' => 'WebSite',
-                            'name' => $siteTitle,
-                            'url' => $canonicalUrl,
-                            'description' => $metaDescription,
-                            'potentialAction' => [
-                                '@type' => 'SearchAction',
-                                'target' => [
-                                    '@type' => 'EntryPoint',
-                                    'urlTemplate' => $siteSearchUrl . '?query={search_term_string}',
-                                ],
-                                'query-input' => 'required name=search_term_string',
-                            ],
-                        ],
-                        [
-                            '@type' => 'Organization',
-                            'name' => $siteTitle,
-                            'url' => $canonicalUrl,
-                        ],
-                    ],
-                ];
+                $jsonLd = $this->buildSiteJsonLd(
+                    $request,
+                    $templateMgr,
+                    $canonicalUrl,
+                    $ogTitle,
+                    $metaDescription,
+                    $ogImage,
+                    $data
+                );
                 break;
 
             case 'frontend/pages/article.tpl':
@@ -1229,6 +1229,14 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
     }
 
     /**
+     * Append a search query template placeholder cleanly whether path_info is enabled or not.
+     */
+    private function buildSearchUrlTemplate(string $searchUrl, string $paramName = 'query', string $placeholder = 'query'): string
+    {
+        return $searchUrl . (str_contains($searchUrl, '?') ? '&' : '?') . $paramName . '={' . $placeholder . '}';
+    }
+
+    /**
      * Encode data safely for embedding inside HTML <script> JSON containers.
      */
     private function encodeSafeJson(mixed $data): ?string
@@ -1262,7 +1270,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             (array) ($data['editorialIndexingItems'] ?? [])
         )));
 
-        $buildSearchTemplate = static fn (string $url): string => $url . (str_contains($url, '?') ? '&' : '?') . 'query={query}';
+        $buildSearchTemplate = fn (string $url): string => $this->buildSearchUrlTemplate($url);
         $formatJournalEntry = static function (
             string $name,
             string $acronym,
@@ -1785,47 +1793,480 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
     }
 
     /**
-     * Build Schema.org Periodical JSON-LD payload for journal landing page.
+     * Build Schema.org graph for the multi-journal site landing page.
+     */
+    private function buildSiteJsonLd(
+        Request $request,
+        TemplateManager $templateMgr,
+        string $canonicalUrl,
+        string $pageTitle,
+        string $description,
+        string $logoUrl,
+        array $data
+    ): array {
+        $dispatcher = $request->getDispatcher();
+        $site = $request->getSite();
+        $siteTitle = trim((string) ($site?->getLocalizedTitle() ?? $pageTitle));
+        if ($siteTitle === '') {
+            $siteTitle = $pageTitle !== '' ? $pageTitle : 'OJS Publishing Site';
+        }
+        $siteSearchUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, 'index', 'search');
+
+        $websiteId = $canonicalUrl . '#website';
+        $orgId = $canonicalUrl . '#organization';
+        $webpageId = $canonicalUrl . '#webpage';
+        $journalsListId = $canonicalUrl . '#journals';
+
+        $organizationNode = [
+            '@type' => 'Organization',
+            '@id' => $orgId,
+            'name' => $siteTitle,
+            'url' => $canonicalUrl,
+        ];
+        if ($description !== '') {
+            $organizationNode['description'] = $description;
+        }
+        $siteLogo = $site?->getLocalizedData('pageHeaderTitleImage');
+        if ($logoUrl !== '') {
+            $imageObject = [
+                '@type' => 'ImageObject',
+                'url' => $logoUrl,
+            ];
+            if (is_array($siteLogo)) {
+                if (!empty($siteLogo['width'])) {
+                    $imageObject['width'] = (int) $siteLogo['width'];
+                }
+                if (!empty($siteLogo['height'])) {
+                    $imageObject['height'] = (int) $siteLogo['height'];
+                }
+            }
+            $organizationNode['logo'] = $imageObject;
+        }
+        $contactEmail = trim((string) ($data['editorialSiteContactEmail'] ?? ''));
+        $contactName = trim((string) ($data['editorialSiteContactName'] ?? ''));
+        if ($contactEmail !== '' || $contactName !== '') {
+            $contactPoint = [
+                '@type' => 'ContactPoint',
+                'contactType' => 'editorial office',
+            ];
+            if ($contactEmail !== '') {
+                $contactPoint['email'] = $contactEmail;
+            }
+            if ($contactName !== '') {
+                $contactPoint['name'] = $contactName;
+            }
+            $organizationNode['contactPoint'] = $contactPoint;
+        }
+
+        $websiteNode = [
+            '@type' => 'WebSite',
+            '@id' => $websiteId,
+            'name' => $siteTitle,
+            'url' => $canonicalUrl,
+            'description' => $description,
+            'publisher' => ['@id' => $orgId],
+            'potentialAction' => [
+                '@type' => 'SearchAction',
+                'target' => [
+                    '@type' => 'EntryPoint',
+                    'urlTemplate' => $this->buildSearchUrlTemplate($siteSearchUrl, 'query', 'search_term_string'),
+                ],
+                'query-input' => 'required name=search_term_string',
+            ],
+        ];
+
+        $journalListItems = [];
+        $openAccessByPath = [];
+        $position = 1;
+        foreach ((array) ($data['editorialSiteJournals'] ?? []) as $jMeta) {
+            if (!empty($jMeta['isRestricted']) || !empty($jMeta['noPublish']) || empty($jMeta['path'])) {
+                continue;
+            }
+            $jPath = (string) $jMeta['path'];
+            $journalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $jPath);
+            $isOa = ((int) ($jMeta['publishingMode'] ?? Journal::PUBLISHING_MODE_OPEN)) === Journal::PUBLISHING_MODE_OPEN;
+            $openAccessByPath[$jPath] = $isOa;
+
+            $periodical = [
+                '@type' => 'Periodical',
+                '@id' => $journalUrl . '#periodical',
+                'name' => (string) ($jMeta['name'] ?? $jPath),
+                'url' => $journalUrl,
+                'isAccessibleForFree' => $isOa,
+                'publisher' => ['@id' => $orgId],
+            ];
+            if (!empty($jMeta['acronym'])) {
+                $periodical['alternateName'] = (string) $jMeta['acronym'];
+            }
+            $issns = array_values(array_unique(array_filter([
+                (string) ($jMeta['onlineIssn'] ?? ''),
+                (string) ($jMeta['printIssn'] ?? ''),
+            ])));
+            if ($issns) {
+                $periodical['issn'] = count($issns) === 1 ? $issns[0] : $issns;
+            }
+            if (!empty($jMeta['currentIssue'])) {
+                $periodical['hasPart'] = [
+                    '@type' => 'PublicationIssue',
+                    'name' => (string) $jMeta['currentIssue'],
+                    'isPartOf' => ['@id' => $journalUrl . '#periodical'],
+                ];
+            }
+
+            $journalListItems[] = [
+                '@type' => 'ListItem',
+                'position' => $position++,
+                'item' => $periodical,
+            ];
+        }
+
+        $webpageNode = [
+            '@type' => 'CollectionPage',
+            '@id' => $webpageId,
+            'name' => $pageTitle ?: $siteTitle,
+            'url' => $canonicalUrl,
+            'description' => $description,
+            'isPartOf' => ['@id' => $websiteId],
+            'about' => ['@id' => $orgId],
+        ];
+        if ($journalListItems) {
+            $webpageNode['mainEntity'] = ['@id' => $journalsListId];
+        }
+
+        $graph = [
+            $organizationNode,
+            $websiteNode,
+            $webpageNode,
+        ];
+
+        if ($journalListItems) {
+            $graph[] = [
+                '@type' => 'ItemList',
+                '@id' => $journalsListId,
+                'name' => __('context.contexts'),
+                'numberOfItems' => count($journalListItems),
+                'itemListElement' => $journalListItems,
+            ];
+        }
+
+        $recentArticles = array_slice((array) ($data['editorialSiteLatestArticles'] ?? []), 0, 8);
+        if ($recentArticles) {
+            $articleItems = $this->buildArticleSummaryListItems($request, $recentArticles, $orgId, $openAccessByPath);
+            if ($articleItems) {
+                $graph[] = [
+                    '@type' => 'ItemList',
+                    '@id' => $canonicalUrl . '#recent-publications',
+                    'name' => __('plugins.themes.editorial.site.recentPublications'),
+                    'numberOfItems' => count($articleItems),
+                    'itemListElement' => $articleItems,
+                ];
+            }
+        }
+
+        $newsItems = $this->buildHomepageAnnouncementsListItems($request, $templateMgr, null, $orgId);
+        if ($newsItems) {
+            $graph[] = [
+                '@type' => 'ItemList',
+                '@id' => $canonicalUrl . '#announcements',
+                'name' => __('announcement.announcements'),
+                'numberOfItems' => count($newsItems),
+                'itemListElement' => $newsItems,
+            ];
+        }
+
+        $graph[] = $this->buildBreadcrumbJsonLd([
+            ['name' => $siteTitle, 'url' => $canonicalUrl],
+        ]);
+
+        return [
+            '@context' => 'https://schema.org',
+            '@graph' => $graph,
+        ];
+    }
+
+    /**
+     * Build ItemList ListItems of ScholarlyArticle nodes from cached recent-article summaries.
+     *
+     * @param array<int, array<string, mixed>> $articles
+     * @param array<string, bool> $openAccessByPath
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildArticleSummaryListItems(
+        Request $request,
+        array $articles,
+        string $publisherRefId,
+        array $openAccessByPath
+    ): array {
+        $dispatcher = $request->getDispatcher();
+        $listItems = [];
+        $position = 1;
+
+        foreach ($articles as $item) {
+            $jPath = (string) ($item['journalPath'] ?? '');
+            $articlePath = (string) ($item['articlePath'] ?? '');
+            $title = trim((string) ($item['title'] ?? ''));
+            if ($jPath === '' || $articlePath === '' || $title === '') {
+                continue;
+            }
+            $journalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $jPath);
+            $articleUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $jPath, 'article', 'view', [$articlePath]);
+
+            $articleNode = [
+                '@type' => 'ScholarlyArticle',
+                'headline' => $title,
+                'name' => $title,
+                'url' => $articleUrl,
+                'isAccessibleForFree' => $openAccessByPath[$jPath] ?? true,
+                'isPartOf' => [
+                    '@type' => 'Periodical',
+                    '@id' => $journalUrl . '#periodical',
+                    'name' => (string) ($item['journalName'] ?? $jPath),
+                    'url' => $journalUrl,
+                ],
+                'publisher' => ['@id' => $publisherRefId],
+            ];
+
+            if (!empty($item['datePublished'])) {
+                $ts = strtotime((string) $item['datePublished']);
+                if ($ts !== false) {
+                    $articleNode['datePublished'] = date('Y-m-d', $ts);
+                }
+            }
+            if (!empty($item['pages'])) {
+                $articleNode['pagination'] = (string) $item['pages'];
+            }
+
+            $authorPersons = [];
+            foreach ((array) ($item['authorNames'] ?? []) as $authorName) {
+                $authorName = trim((string) $authorName);
+                if ($authorName !== '') {
+                    $authorPersons[] = ['@type' => 'Person', 'name' => $authorName];
+                }
+            }
+            if ($authorPersons) {
+                $articleNode['author'] = count($authorPersons) === 1 ? $authorPersons[0] : $authorPersons;
+            }
+
+            $listItems[] = [
+                '@type' => 'ListItem',
+                'position' => $position++,
+                'item' => $articleNode,
+            ];
+        }
+
+        return $listItems;
+    }
+
+    /**
+     * Build ItemList ListItems of NewsArticle nodes when announcements render on homepage.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildHomepageAnnouncementsListItems(
+        Request $request,
+        TemplateManager $templateMgr,
+        ?Context $context,
+        string $publisherRefId
+    ): array {
+        $numAnnouncements = (int) ($templateMgr->getTemplateVars('numAnnouncementsHomepage') ?? 0);
+        $announcements = $templateMgr->getTemplateVars('announcements');
+        if ($numAnnouncements <= 0 || !is_iterable($announcements)) {
+            return [];
+        }
+
+        $dispatcher = $request->getDispatcher();
+        $contextPath = $context ? $context->getPath() : 'index';
+        $listItems = [];
+        $position = 1;
+
+        foreach ($announcements as $announcement) {
+            if ($position > $numAnnouncements || !is_object($announcement) || !method_exists($announcement, 'getLocalizedData')) {
+                break;
+            }
+            $title = trim((string) $announcement->getLocalizedData('title'));
+            if ($title === '') {
+                continue;
+            }
+            $annUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'announcement', 'view', [$announcement->getId()]);
+            $news = [
+                '@type' => 'NewsArticle',
+                'headline' => $title,
+                'url' => $annUrl,
+                'publisher' => ['@id' => $publisherRefId],
+            ];
+            if ($datePosted = (string) $announcement->getDatePosted()) {
+                $ts = strtotime($datePosted);
+                if ($ts !== false) {
+                    $news['datePublished'] = date('Y-m-d', $ts);
+                }
+            }
+            $desc = $this->summarizeText((string) ($announcement->getLocalizedData('descriptionShort') ?: $announcement->getLocalizedData('description') ?: ''));
+            if ($desc !== '') {
+                $news['description'] = $desc;
+            }
+            $listItems[] = [
+                '@type' => 'ListItem',
+                'position' => $position++,
+                'item' => $news,
+            ];
+        }
+
+        return $listItems;
+    }
+
+    /**
+     * Build Schema.org graph for journal landing page (`Periodical`, `WebSite`, `CollectionPage`, `ItemList`, `ScholarlyArticle`).
      */
     private function buildJournalJsonLd(
         Request $request,
         Context $context,
+        TemplateManager $templateMgr,
         string $canonicalUrl,
+        string $pageTitle,
         string $description,
-        array $policyData
+        array $policyData,
+        ?Issue $issue = null,
+        ?array $journalSummary = null
     ): array {
+        $dispatcher = $request->getDispatcher();
+        $contextPath = (string) $context->getPath();
+        $journalName = trim((string) $context->getLocalizedName());
+        $noPublish = ((int) ($context->getData('publishingMode') ?? Journal::PUBLISHING_MODE_OPEN)) === Journal::PUBLISHING_MODE_NONE;
+        $isOa = !empty($policyData['isOpenAccess']);
+
+        $periodicalId = $canonicalUrl . '#periodical';
+        $websiteId = $canonicalUrl . '#website';
+        $webpageId = $canonicalUrl . '#webpage';
+        $orgId = $canonicalUrl . '#organization';
+
+        $publisherName = trim((string) ($policyData['publisherName'] ?? '')) ?: $journalName;
+        $organizationNode = [
+            '@type' => 'Organization',
+            '@id' => $orgId,
+            'name' => $publisherName,
+        ];
+        if (!empty($policyData['publisherUrl'])) {
+            $organizationNode['url'] = $policyData['publisherUrl'];
+        }
+        $contactEmail = trim((string) $context->getData('contactEmail'));
+        $contactPhone = trim((string) $context->getData('contactPhone'));
+        if ($contactEmail !== '' || $contactPhone !== '') {
+            $contactPoint = [
+                '@type' => 'ContactPoint',
+                'contactType' => 'editorial office',
+            ];
+            if ($contactEmail !== '') {
+                $contactPoint['email'] = $contactEmail;
+            }
+            if ($contactPhone !== '') {
+                $contactPoint['telephone'] = $contactPhone;
+            }
+            $organizationNode['contactPoint'] = $contactPoint;
+        }
+
         $issns = array_values(array_unique(array_filter([
             $policyData['onlineIssn'] ?? '',
             $policyData['printIssn'] ?? '',
         ])));
 
-        $ld = [
-            '@context' => 'https://schema.org',
+        $periodicalNode = [
             '@type' => 'Periodical',
-            'name' => trim((string) $context->getLocalizedName()),
+            '@id' => $periodicalId,
+            'name' => $journalName,
             'url' => $canonicalUrl,
-            'isAccessibleForFree' => !empty($policyData['isOpenAccess']),
-            'publishingPrinciples' => $request->getDispatcher()->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'about'),
+            'isAccessibleForFree' => $isOa,
+            'publishingPrinciples' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about'),
+            'publisher' => ['@id' => $orgId],
         ];
-
         if ($description !== '') {
-            $ld['description'] = $description;
+            $periodicalNode['description'] = $description;
         }
         if ($issns) {
-            $ld['issn'] = count($issns) === 1 ? $issns[0] : $issns;
+            $periodicalNode['issn'] = count($issns) === 1 ? $issns[0] : $issns;
         }
         if (!empty($policyData['licenseUrl'])) {
-            $ld['license'] = $policyData['licenseUrl'];
+            $periodicalNode['license'] = $policyData['licenseUrl'];
         }
-        if (!empty($policyData['publisherName'])) {
-            $pub = ['@type' => 'Organization', 'name' => $policyData['publisherName']];
-            if (!empty($policyData['publisherUrl'])) {
-                $pub['url'] = $policyData['publisherUrl'];
-            }
-            $ld['publisher'] = $pub;
+        if (!$noPublish && $issue) {
+            $issueUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'issue', 'view', [$issue->getBestIssueId()]);
+            $issueDesc = $this->summarizeText((string) $issue->getLocalizedDescription());
+            $issueNode = $this->buildIssueJsonLd($context, $issue, $issueUrl, (string) $issue->getIssueIdentification(), $issueDesc);
+            $periodicalNode['hasPart'] = $issueNode;
         }
 
-        return $ld;
+        $journalSearchUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'search');
+        $websiteNode = [
+            '@type' => 'WebSite',
+            '@id' => $websiteId,
+            'name' => $journalName,
+            'url' => $canonicalUrl,
+            'publisher' => ['@id' => $orgId],
+            'potentialAction' => [
+                '@type' => 'SearchAction',
+                'target' => [
+                    '@type' => 'EntryPoint',
+                    'urlTemplate' => $this->buildSearchUrlTemplate($journalSearchUrl, 'query', 'search_term_string'),
+                ],
+                'query-input' => 'required name=search_term_string',
+            ],
+        ];
+
+        $webpageNode = [
+            '@type' => 'CollectionPage',
+            '@id' => $webpageId,
+            'name' => $pageTitle ?: $journalName,
+            'url' => $canonicalUrl,
+            'isPartOf' => ['@id' => $websiteId],
+            'mainEntity' => ['@id' => $periodicalId],
+        ];
+        if ($description !== '') {
+            $webpageNode['description'] = $description;
+        }
+
+        $graph = [
+            $organizationNode,
+            $websiteNode,
+            $periodicalNode,
+            $webpageNode,
+        ];
+
+        $recentArticles = !$noPublish ? array_slice((array) ($journalSummary['recentArticles'] ?? []), 0, 6) : [];
+        if ($recentArticles) {
+            $articleItems = $this->buildArticleSummaryListItems($request, $recentArticles, $orgId, [$contextPath => $isOa]);
+            if ($articleItems) {
+                $graph[] = [
+                    '@type' => 'ItemList',
+                    '@id' => $canonicalUrl . '#recent-publications',
+                    'name' => __('plugins.themes.editorial.site.recentPublications'),
+                    'numberOfItems' => count($articleItems),
+                    'itemListElement' => $articleItems,
+                ];
+            }
+        }
+
+        $newsItems = $this->buildHomepageAnnouncementsListItems($request, $templateMgr, $context, $orgId);
+        if ($newsItems) {
+            $graph[] = [
+                '@type' => 'ItemList',
+                '@id' => $canonicalUrl . '#announcements',
+                'name' => __('announcement.announcements'),
+                'numberOfItems' => count($newsItems),
+                'itemListElement' => $newsItems,
+            ];
+        }
+
+        $siteTitle = trim((string) ($request->getSite()?->getLocalizedTitle() ?? ''));
+        $crumbs = [];
+        if ($siteTitle !== '') {
+            $crumbs[] = ['name' => $siteTitle, 'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, 'index')];
+        }
+        $crumbs[] = ['name' => $journalName, 'url' => $canonicalUrl];
+        $graph[] = $this->buildBreadcrumbJsonLd($crumbs);
+
+        return [
+            '@context' => 'https://schema.org',
+            '@graph' => $graph,
+        ];
     }
 
     /**
@@ -2017,7 +2458,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         string $locale
     ): array {
         return $this->rememberCached(
-            "editorial_theme_stats_v2_{$contextId}_{$locale}",
+            "editorial_theme_stats_v3_{$contextId}_{$locale}",
             300,
             function () use ($contextId, $journalPath, $journalAcronym, $journalName): array {
                 $stats = $this->computeJournalStats($contextId);
@@ -2068,11 +2509,19 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             if ($title === '') {
                 continue;
             }
+            $authorNames = [];
+            foreach ((array) ($publication->getData('authors')?->toArray() ?? $publication->getData('authors') ?? []) as $author) {
+                $fullName = trim((string) $author->getFullName());
+                if ($fullName !== '') {
+                    $authorNames[] = $fullName;
+                }
+            }
             $items[] = [
                 'id' => (int) $submission->getId(),
                 'articlePath' => (string) ($publication->getData('urlPath') ?: $submission->getId()),
                 'title' => $title,
                 'authors' => trim((string) $publication->getShortAuthorString()),
+                'authorNames' => $authorNames,
                 'datePublished' => (string) $publication->getData('datePublished'),
                 'pages' => trim((string) $publication->getData('pages')),
                 'journalId' => $journalId,

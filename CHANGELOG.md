@@ -4,6 +4,24 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.3.0] - 2026-12-11
+
+### Added
+- **Enriched Multi-Type Schema.org JSON-LD (`indexSite.tpl` & `indexJournal.tpl`)**:
+  - Upgraded `EditorialThemePlugin::buildSiteJsonLd()` and `buildJournalJsonLd()` to emit full connected `@graph` markup covering `Organization` (with `ImageObject` logo and `ContactPoint` editorial office), `WebSite` (`SearchAction` / `EntryPoint`), `CollectionPage`, `ItemList` / `ListItem` catalogs of public `Periodical` journals and current `PublicationIssue` entries, recent `ScholarlyArticle` nodes with `Person` authors (`authorNames` cached via `fetchRecentJournalArticles()`), optional `NewsArticle` homepage announcements, and `BreadcrumbList`, while excluding `restrictSiteAccess` and `PUBLISHING_MODE_NONE` journals.
+  - Added site logo `og:image` fallback on `indexSite.tpl`, query-separator safety (`buildSearchUrlTemplate()`), and bumped cache keys to `editorial_theme_site_data_v5_{$locale}` and `editorial_theme_stats_v3_{$contextId}_{$locale}`.
+- **Mobile Quick Actions Strip**:
+  - Added a `lg:hidden` Quick Actions bar beneath the article metadata strip in `article_details.tpl` for immediate mobile PDF/Galley access and `#articleActionsCard` cite/share jump.
+  - Promoted the `submissions.tpl` anchor TOC into a sticky horizontal pill rail on `< 1024px` (`order: -1`) via `.editorial-submissions-aside { display: contents; }`.
+
+### Fixed
+- **Mobile Layout, Wrapping & Touch Targets (`styles/input.css` & templates)**:
+  - Fixed Stats Strip border divider geometry across 1-column, 2-column (`min-[440px]:grid-cols-2`), and 4-column (`sm:grid-cols-4`) layouts in `indexSite.tpl` and `indexJournal.tpl`.
+  - Fixed invalid CSS `shrink: 0;` to `flex-shrink: 0;` in list-mode archive cards and separated the `max-width: 639px` mobile stack breakpoint.
+  - Added wrapping guards for narrow viewports in `.editorial-util-user-nav` (with bounded dropdown positioning), `blockquote`/`td`/`th`/`caption`, `contact.tpl` email/phone pills, `issue_toc.tpl` metadata rows and section headings, and `about.tpl` identity cards.
+  - Standardized `44px` (`2.75rem`) touch minimums on header icon buttons, mobile drawer sub-toggles/links, galley pills, pagination links, fallback citation buttons, search modal close control (`Close` on mobile / `ESC` on `sm+`), login/register toggles and links, sticky anchor chips (with subtle scroll-fade masks), and `env(safe-area-inset-*)` back-to-top spacing.
+  - Bumped mobile form inputs and `<select>` controls to `16px` (`1rem`) to prevent iOS Safari auto-zoom, scaled down oversized mobile hero headings, and raised `10px` UI labels to `11px–12px`.
+
 ## [1.2.0] - 2026-12-11
 
 ### Added

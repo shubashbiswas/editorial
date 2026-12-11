@@ -64,7 +64,7 @@
 					<span class="font-mono text-xs text-ink-3">{$submissionDatePublished|date_format:$dateFormatShort}</span>
 				{/if}
 				{if $summaryIsOa && $currentContext->getSetting('publishingMode') != APP\journal\Journal::PUBLISHING_MODE_OPEN}
-					<span class="inline-flex items-center rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-accent-deep">
+					<span class="inline-flex items-center rounded-full bg-accent-soft px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider text-accent-deep">
 						{translate key="plugins.themes.editorial.openAccess"}
 					</span>
 				{/if}

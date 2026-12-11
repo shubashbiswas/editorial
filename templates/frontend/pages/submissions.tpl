@@ -34,9 +34,8 @@
 		<div class="grid grid-cols-[minmax(0,1fr)] gap-6 sm:gap-10 lg:grid-cols-[340px_minmax(0,1fr)] lg:gap-14 lg:items-start">
 
 			{* Sticky Left Rail: Online Submission Action & Section Navigation *}
-			<aside class="editorial-sticky-aside lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
-				<div class="space-y-4 sm:space-y-5">
-					<div class="rounded-2xl border border-rule bg-accent-dark p-4 sm:p-6 text-paper space-y-4 shadow-sm">
+			<aside class="editorial-sticky-aside editorial-submissions-aside lg:space-y-5 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">
+				<div class="editorial-submissions-cta rounded-2xl border border-rule bg-accent-dark p-4 sm:p-6 text-paper space-y-4 shadow-sm">
 						<div class="font-mono text-[11px] uppercase tracking-widest text-paper/70">
 							{translate key="plugins.themes.editorial.submissionPortal"}
 						</div>
@@ -77,11 +76,11 @@
 						{/if}
 					</div>
 
-					<nav class="rounded-2xl border border-rule bg-paper-2 p-3.5 sm:p-5 space-y-2.5 sm:space-y-3" data-editorial-scrollspy aria-label="{translate|escape key="about.submissions"}">
-						<div class="font-mono text-xs font-semibold uppercase tracking-widest text-ink-3">
+					<nav class="editorial-submissions-toc rounded-2xl border border-rule bg-paper-2 p-3.5 sm:p-5 space-y-2.5 sm:space-y-3" data-editorial-scrollspy aria-label="{translate|escape key="about.submissions"}">
+						<div class="hidden font-mono text-xs font-semibold uppercase tracking-widest text-ink-3 lg:block">
 							{translate key="plugins.themes.editorial.onThisPage"}
 						</div>
-						<ul class="space-y-1 text-sm">
+						<ul class="editorial-submissions-toc-list space-y-1 text-sm">
 							{if $editorialShowPolicySummary && $editorialPolicy}
 								<li><a href="#complianceSummary" class="block py-1.5 text-ink-2 hover:text-accent-deep transition-colors">{translate key="plugins.themes.editorial.policy.preSubmitTitle"}</a></li>
 							{/if}
@@ -102,11 +101,10 @@
 							{/if}
 						</ul>
 					</nav>
-				</div>
 			</aside>
 
 			{* Right Main Column: Compliance Summary, Guidelines, Checklist, Sections, Copyright, Privacy *}
-			<div class="min-w-0 space-y-5 sm:space-y-8">
+			<div class="order-1 min-w-0 space-y-5 sm:space-y-8 lg:order-none">
 
 				{if $editorialShowPolicySummary && $editorialPolicy}
 					<section class="editorial-scroll-target rounded-2xl border border-rule bg-paper-2/50 p-3.5 sm:p-6 space-y-4" id="complianceSummary">
@@ -114,23 +112,23 @@
 							<h2 class="font-serif text-xl sm:text-2xl font-medium text-ink">
 								{translate key="plugins.themes.editorial.policy.preSubmitTitle"}
 							</h2>
-							<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="publication-ethics"}" class="font-mono text-xs uppercase tracking-wider text-accent-deep hover:underline underline-offset-4">
+							<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="publication-ethics"}" class="inline-flex min-h-11 items-center font-mono text-xs uppercase tracking-wider text-accent-deep hover:underline underline-offset-4">
 								{translate key="plugins.themes.editorial.policy.ethicsNav"} &rarr;
 							</a>
 						</div>
 						<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
-							<div class="rounded-xl border border-rule bg-paper p-3 space-y-1">
-								<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.reviewMethod"}</div>
-								<div class="font-medium text-ink">{$editorialPolicy.reviewBadgeLabel|escape}</div>
+							<div class="min-w-0 rounded-xl border border-rule bg-paper p-3 space-y-1">
+								<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.reviewMethod"}</div>
+								<div class="font-medium text-ink break-words">{$editorialPolicy.reviewBadgeLabel|escape}</div>
 							</div>
-							<div class="rounded-xl border border-rule bg-paper p-3 space-y-1">
-								<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="about.authorFees"}</div>
-								<div class="font-medium text-ink">{$editorialPolicy.apcSummary|escape}</div>
+							<div class="min-w-0 rounded-xl border border-rule bg-paper p-3 space-y-1">
+								<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="about.authorFees"}</div>
+								<div class="font-medium text-ink break-words">{$editorialPolicy.apcSummary|escape}</div>
 							</div>
 							{if $editorialPolicy.copyrightHolderLabel || $editorialPolicy.licenseUrl}
-								<div class="rounded-xl border border-rule bg-paper p-3 space-y-1">
-									<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="submission.license"}</div>
-									<div class="font-medium text-ink">
+								<div class="min-w-0 rounded-xl border border-rule bg-paper p-3 space-y-1">
+									<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="submission.license"}</div>
+									<div class="font-medium text-ink break-words">
 										{if $editorialPolicy.copyrightHolderLabel}{$editorialPolicy.copyrightHolderLabel|escape}{/if}
 										{if $editorialPolicy.licenseUrl}
 											<a href="{$editorialPolicy.licenseUrl|escape}" target="_blank" rel="noopener" class="ml-1 font-mono text-xs text-accent-deep hover:underline">&nearr;</a>
@@ -138,9 +136,9 @@
 									</div>
 								</div>
 							{/if}
-							<div class="rounded-xl border border-rule bg-paper p-3 space-y-1">
-								<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.disclosures"}</div>
-								<div class="text-xs text-ink-2">
+							<div class="min-w-0 rounded-xl border border-rule bg-paper p-3 space-y-1">
+								<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.disclosures"}</div>
+								<div class="text-xs text-ink-2 break-words">
 									{if $editorialPolicy.requireAuthorCi}
 										{translate key="plugins.themes.editorial.policy.ciRequiredBadge"}
 									{else}

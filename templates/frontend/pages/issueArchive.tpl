@@ -60,17 +60,17 @@
 
 				<div class="flex flex-wrap items-center gap-3">
 					<div class="inline-flex border border-rule-2" role="group" aria-label="{translate|escape key="archive.archives"}">
-						<button type="button" data-archive-view="grid" aria-pressed="true" class="bg-ink px-3.5 py-2.5 text-paper transition-colors cursor-pointer">
+						<button type="button" data-archive-view="grid" aria-pressed="true" class="min-h-11 bg-ink px-4 py-2.5 text-xs text-paper transition-colors cursor-pointer">
 							{translate key="plugins.themes.editorial.viewGrid"}
 						</button>
-						<button type="button" data-archive-view="list" aria-pressed="false" class="border-l border-rule-2 px-3.5 py-2.5 text-ink-2 hover:text-ink transition-colors cursor-pointer">
+						<button type="button" data-archive-view="list" aria-pressed="false" class="min-h-11 border-l border-rule-2 px-4 py-2.5 text-xs text-ink-2 hover:text-ink transition-colors cursor-pointer">
 							{translate key="plugins.themes.editorial.viewList"}
 						</button>
 					</div>
 
 					{if $issueYears|@count > 1}
 						<label class="pkp_screen_reader" for="editorialArchiveYearFilter">{translate key="plugins.themes.editorial.allYears"}</label>
-						<select id="editorialArchiveYearFilter" data-editorial-archive-year class="border border-rule-2 bg-paper px-3 py-2.5 font-mono text-[11px] uppercase tracking-[0.08em] text-ink focus:border-accent focus:outline-none">
+						<select id="editorialArchiveYearFilter" data-editorial-archive-year class="min-h-11 border border-rule-2 bg-paper px-3 py-2 font-mono text-base sm:text-xs uppercase tracking-[0.08em] text-ink focus:border-accent focus:outline-none">
 							<option value="all">{translate key="plugins.themes.editorial.allYears"}</option>
 							{foreach from=$issueYears item="yrOption"}
 								<option value="{$yrOption|escape}">{$yrOption|escape}</option>

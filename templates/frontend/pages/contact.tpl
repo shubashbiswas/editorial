@@ -56,12 +56,12 @@
 
 							<div class="flex flex-wrap items-center gap-3 pt-2 text-sm">
 								{if $contactEmail}
-									<div class="email inline-flex items-center rounded-lg border border-rule-2 bg-paper px-3.5 py-2.5 font-medium text-accent-deep">
+									<div class="email inline-flex max-w-full min-w-0 items-center rounded-lg border border-rule-2 bg-paper px-3.5 py-2.5 font-medium text-accent-deep break-all">
 										{mailto address=$contactEmail encode='javascript'}
 									</div>
 								{/if}
 								{if $contactPhone}
-									<div class="phone inline-flex items-center gap-2 rounded-lg border border-rule bg-paper px-3.5 py-2.5 font-mono text-xs text-ink-2">
+									<div class="phone inline-flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-rule bg-paper px-3.5 py-2.5 font-mono text-xs text-ink-2">
 										<span class="label text-ink-3">{translate key="about.contact.phone"}:</span>
 										<span class="value text-ink">{$contactPhone|escape}</span>
 									</div>
@@ -88,12 +88,12 @@
 
 							<div class="flex flex-wrap items-center gap-3 pt-1 text-sm">
 								{if $supportEmail}
-									<div class="email inline-flex items-center rounded-lg border border-rule-2 bg-paper px-3.5 py-2.5 font-medium text-accent-deep">
+									<div class="email inline-flex max-w-full min-w-0 items-center rounded-lg border border-rule-2 bg-paper px-3.5 py-2.5 font-medium text-accent-deep break-all">
 										{mailto address=$supportEmail encode='javascript'}
 									</div>
 								{/if}
 								{if $supportPhone}
-									<div class="phone inline-flex items-center gap-2 rounded-lg border border-rule bg-paper px-3.5 py-2.5 font-mono text-xs text-ink-2">
+									<div class="phone inline-flex max-w-full flex-wrap items-center gap-2 rounded-lg border border-rule bg-paper px-3.5 py-2.5 font-mono text-xs text-ink-2">
 										<span class="label text-ink-3">{translate key="about.contact.phone"}:</span>
 										<span class="value text-ink">{$supportPhone|escape}</span>
 									</div>

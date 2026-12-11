@@ -66,16 +66,16 @@
 						</div>
 
 						<dl class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 text-sm">
-							<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1">
-								<dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.journalTitle"}</dt>
-								<dd class="font-medium text-ink">{$currentContext->getLocalizedName()|escape}</dd>
+							<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1">
+								<dt class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.journalTitle"}</dt>
+								<dd class="font-medium text-ink break-words">{$currentContext->getLocalizedName()|escape}</dd>
 							</div>
 							{if $editorialPolicy.publisherName}
-								<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1">
-									<dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="manager.setup.publisher"}</dt>
-									<dd class="font-medium text-ink">
+								<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1">
+									<dt class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="manager.setup.publisher"}</dt>
+									<dd class="font-medium text-ink break-words">
 										{if $editorialPolicy.publisherUrl}
-											<a href="{$editorialPolicy.publisherUrl|escape}" target="_blank" rel="noopener" class="text-accent-deep hover:underline underline-offset-4">
+											<a href="{$editorialPolicy.publisherUrl|escape}" target="_blank" rel="noopener" class="text-accent-deep hover:underline underline-offset-4 break-words">
 												{$editorialPolicy.publisherName|escape} &nearr;
 											</a>
 										{else}
@@ -85,30 +85,30 @@
 								</div>
 							{/if}
 							{if $editorialPolicy.countryName}
-								<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1">
-									<dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="common.country"}</dt>
-									<dd class="font-medium text-ink">{$editorialPolicy.countryName|escape}</dd>
+								<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1">
+									<dt class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="common.country"}</dt>
+									<dd class="font-medium text-ink break-words">{$editorialPolicy.countryName|escape}</dd>
 								</div>
 							{/if}
 							{if $editorialPolicy.printIssn}
-								<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1">
-									<dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="manager.setup.printIssn"}</dt>
+								<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1">
+									<dt class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="manager.setup.printIssn"}</dt>
 									<dd class="font-mono text-xs font-medium text-ink">
 										<a href="{$editorialPolicy.printIssnPortalUrl|escape}" target="_blank" rel="noopener" class="text-accent-deep hover:underline">{$editorialPolicy.printIssn|escape} &nearr;</a>
 									</dd>
 								</div>
 							{/if}
 							{if $editorialPolicy.onlineIssn}
-								<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1">
-									<dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="manager.setup.onlineIssn"}</dt>
+								<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1">
+									<dt class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="manager.setup.onlineIssn"}</dt>
 									<dd class="font-mono text-xs font-medium text-ink">
 										<a href="{$editorialPolicy.onlineIssnPortalUrl|escape}" target="_blank" rel="noopener" class="text-accent-deep hover:underline">{$editorialPolicy.onlineIssn|escape} &nearr;</a>
 									</dd>
 								</div>
 							{/if}
-							<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1">
-								<dt class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.accessModel"}</dt>
-								<dd class="font-medium text-ink">{$editorialPolicy.accessBadgeLabel|escape}</dd>
+							<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1">
+								<dt class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.accessModel"}</dt>
+								<dd class="font-medium text-ink break-words">{$editorialPolicy.accessBadgeLabel|escape}</dd>
 							</div>
 						</dl>
 					</section>
@@ -125,19 +125,19 @@
 						</div>
 
 						<div class="grid grid-cols-1 gap-3 sm:grid-cols-3 text-sm">
-							<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1">
-								<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.reviewMethod"}</div>
-								<div class="font-medium text-ink">{$editorialPolicy.reviewBadgeLabel|escape}</div>
+							<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1">
+								<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.reviewMethod"}</div>
+								<div class="font-medium text-ink break-words">{$editorialPolicy.reviewBadgeLabel|escape}</div>
 							</div>
 							{if $editorialPolicy.numReviewsPerSubmission > 0}
-								<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1">
-									<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.minReviewers"}</div>
+								<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1">
+									<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.minReviewers"}</div>
 									<div class="font-medium text-ink">{translate key="plugins.themes.editorial.policy.reviewersPerSubmission" count=$editorialPolicy.numReviewsPerSubmission total=$editorialPolicy.numReviewsPerSubmission}</div>
 								</div>
 							{/if}
 							{if $editorialPolicy.numWeeksPerReview > 0}
-								<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1">
-									<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.targetReviewTime"}</div>
+								<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1">
+									<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.targetReviewTime"}</div>
 									<div class="font-medium text-ink">{translate key="plugins.themes.editorial.policy.weeksCount" count=$editorialPolicy.numWeeksPerReview total=$editorialPolicy.numWeeksPerReview}</div>
 								</div>
 							{/if}
@@ -146,20 +146,20 @@
 						{if $editorialJournalMetrics}
 							<div class="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-xl border border-rule bg-paper p-3.5 sm:p-4 text-sm">
 								{if $editorialJournalMetrics.acceptanceRate !== null}
-									<div>
-										<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.acceptanceRate"}</div>
+									<div class="min-w-0">
+										<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.acceptanceRate"}</div>
 										<div class="mt-1 font-serif text-2xl font-medium text-ink">{$editorialJournalMetrics.acceptanceRate}%</div>
 									</div>
 								{/if}
 								{if $editorialJournalMetrics.avgDaysToPublish !== null}
-									<div>
-										<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.avgDaysToPublish"}</div>
+									<div class="min-w-0">
+										<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.avgDaysToPublish"}</div>
 										<div class="mt-1 font-serif text-2xl font-medium text-ink">{$editorialJournalMetrics.avgDaysToPublish} {translate key="plugins.themes.editorial.policy.days"}</div>
 									</div>
 								{/if}
 								{if $editorialJournalMetrics.avgReviewers !== null}
-									<div>
-										<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.avgReviewers"}</div>
+									<div class="min-w-0">
+										<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.avgReviewers"}</div>
 										<div class="mt-1 font-serif text-2xl font-medium text-ink">{$editorialJournalMetrics.avgReviewers}</div>
 									</div>
 								{/if}
@@ -190,14 +190,14 @@
 
 						<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
 							{if $editorialPolicy.copyrightHolderLabel}
-								<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1">
-									<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="submission.copyrightHolder"}</div>
-									<div class="font-medium text-ink">{$editorialPolicy.copyrightHolderLabel|escape}</div>
+								<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1">
+									<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="submission.copyrightHolder"}</div>
+									<div class="font-medium text-ink break-words">{$editorialPolicy.copyrightHolderLabel|escape}</div>
 								</div>
 							{/if}
 							{if $editorialPolicy.licenseUrl}
-								<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-1.5">
-									<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="submission.license"}</div>
+								<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-1.5">
+									<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="submission.license"}</div>
 									{if $editorialPolicy.ccBadge}
 										<div class="text-xs text-ink-2">{$editorialPolicy.ccBadge}</div>
 									{else}
@@ -291,8 +291,8 @@
 						</h2>
 
 						<div class="grid grid-cols-1 gap-3 sm:grid-cols-2 text-sm">
-							<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-2">
-								<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.preservationNetworks"}</div>
+							<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-2">
+								<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.preservationNetworks"}</div>
 								<ul class="space-y-1.5 text-ink-2">
 									{if $editorialPolicy.clockssEnabled && $editorialPolicy.clockssUrl}
 										<li><a href="{$editorialPolicy.clockssUrl|escape}" class="text-accent-deep hover:underline">CLOCKSS Publisher Manifest &rarr;</a></li>
@@ -309,8 +309,8 @@
 								</ul>
 							</div>
 
-							<div class="rounded-xl border border-rule bg-paper p-3.5 space-y-2">
-								<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.metadataHarvesting"}</div>
+							<div class="min-w-0 rounded-xl border border-rule bg-paper p-3.5 space-y-2">
+								<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.metadataHarvesting"}</div>
 								{if $editorialPolicy.oaiEnabled && $editorialPolicy.oaiUrl}
 									<p class="text-xs text-ink-2">
 										{translate key="plugins.themes.editorial.policy.oaiDesc"}

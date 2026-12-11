@@ -73,7 +73,7 @@
 				<div class="space-y-1.5 border-b border-rule pb-3">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						{include file="frontend/components/breadcrumbs.tpl" currentTitleKey="user.login"}
-						<span class="font-mono text-[10px] uppercase tracking-[0.14em] text-accent-deep">
+						<span class="font-mono text-[11px] uppercase tracking-[0.12em] text-accent-deep">
 							{translate key="plugins.themes.editorial.memberAccess"}
 						</span>
 					</div>
@@ -128,12 +128,12 @@
 										<span class="required" aria-hidden="true">*</span>
 										<span class="pkp_screen_reader">{translate key="common.required"}</span>
 									</label>
-									<a href="{url page="login" op="lostPassword"}" class="inline-flex items-center py-0.5 text-xs font-medium text-accent-deep hover:underline underline-offset-4">
+									<a href="{url page="login" op="lostPassword"}" class="inline-flex min-h-11 items-center px-1 py-2 text-xs font-medium text-accent-deep hover:underline underline-offset-4">
 										{translate key="user.login.forgotPassword"}
 									</a>
 								</div>
 								<div class="relative">
-									<input type="password" name="password" id="password" value="{$password|default:""|escape}" password="true" maxlength="32" required aria-required="true" autocomplete="current-password" class="pr-11">
+									<input type="password" name="password" id="password" value="{$password|default:""|escape}" password="true" maxlength="32" required aria-required="true" autocomplete="current-password" class="pr-12">
 									<button
 										type="button"
 										data-editorial-password-toggle
@@ -142,7 +142,7 @@
 										aria-label="{translate|escape key="plugins.themes.editorial.showPassword"}"
 										data-show-label="{translate|escape key="plugins.themes.editorial.showPassword"}"
 										data-hide-label="{translate|escape key="plugins.themes.editorial.hidePassword"}"
-										class="absolute right-1.5 top-1/2 -translate-y-1/2 inline-flex h-9 w-9 items-center justify-center rounded-md text-ink-3 hover:bg-paper-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent cursor-pointer transition-colors"
+										class="absolute right-0.5 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-md text-ink-3 hover:bg-paper-2 hover:text-ink focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent cursor-pointer transition-colors"
 									>
 										<svg data-eye-show width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 											<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/>
@@ -159,7 +159,7 @@
 							</div>
 
 							<div class="remember checkbox pt-0.5">
-								<label for="remember" class="min-h-9 !items-center">
+								<label for="remember" class="min-h-11 !items-center">
 									<input type="checkbox" name="remember" id="remember" value="1" class="!mt-0" {if $remember}checked="checked"{/if}>
 									<span class="text-sm text-ink-2">
 										{translate key="user.login.rememberUsernameAndPassword"}

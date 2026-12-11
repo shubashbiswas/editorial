@@ -19,11 +19,11 @@
 		<footer class="editorial-footer mt-8 sm:mt-14 bg-ink text-paper/85" role="contentinfo">
 			<a id="pkp_content_footer"></a>
 
-			<div class="editorial-wrap pt-7 pb-5 sm:pt-14 sm:pb-8">
-				<div class="grid grid-cols-2 gap-x-5 gap-y-6 border-b border-paper/12 pb-6 sm:gap-10 sm:pb-10 lg:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))]">
+			<div class="editorial-wrap pt-7 pb-16 sm:pt-14 sm:pb-8">
+				<div class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-x-6 gap-y-7 border-b border-paper/12 pb-6 sm:gap-10 sm:pb-10 lg:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))]">
 
 					{* Brand & Journal Summary Column *}
-					<div class="col-span-2 min-w-0 space-y-4 border-b border-paper/12 pb-5 lg:col-span-1 lg:space-y-5 lg:border-b-0 lg:pb-0">
+					<div class="min-[380px]:col-span-2 min-w-0 space-y-4 border-b border-paper/12 pb-5 lg:col-span-1 lg:space-y-5 lg:border-b-0 lg:pb-0">
 						<a href="{if $currentContext}{url context=$currentContext->getPath() router=PKP\core\PKPApplication::ROUTE_PAGE}{else}{url context="index" router=PKP\core\PKPApplication::ROUTE_PAGE}{/if}" class="flex items-start sm:items-center gap-3.5 group">
 							{capture assign="footerBrandName"}
 								{if $currentContext}
@@ -41,7 +41,7 @@
 									{$footerBrandName}
 								</div>
 								{if $currentContext && $currentContext->getLocalizedAcronym()}
-									<div class="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-paper/60 leading-snug max-w-md">
+									<div class="mt-1 font-mono text-[11px] uppercase tracking-[0.12em] text-paper/60 leading-snug max-w-md">
 										{$currentContext->getLocalizedName()|escape}
 									</div>
 								{/if}
@@ -272,7 +272,7 @@
 		data-editorial-back-to-top
 		aria-label="{translate|escape key="plugins.themes.editorial.backToTop"}"
 		title="{translate|escape key="plugins.themes.editorial.backToTop"}"
-		class="editorial-back-to-top hidden fixed bottom-5 right-5 z-35 inline-flex h-10 w-10 items-center justify-center rounded-full border border-rule-2 bg-paper/95 text-ink shadow-md backdrop-blur-sm hover:border-accent hover:bg-accent hover:text-paper transition-colors cursor-pointer"
+		class="editorial-back-to-top hidden fixed bottom-5 right-5 z-35 inline-flex h-11 w-11 items-center justify-center rounded-full border border-rule-2 bg-paper/95 text-ink shadow-md backdrop-blur-sm hover:border-accent hover:bg-accent hover:text-paper transition-colors cursor-pointer"
 	>
 		<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 			<path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>

@@ -52,16 +52,16 @@
 		{/foreach}
 		{if $mastheadMemberCount > 0}
 			<div class="grid grid-cols-1 gap-3 rounded-2xl border border-rule bg-paper-2/50 p-4 sm:grid-cols-3 sm:p-5">
-				<div>
-					<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.masthead.activeMembers"}</div>
+				<div class="min-w-0">
+					<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.masthead.activeMembers"}</div>
 					<div class="mt-1 font-serif text-2xl font-medium text-ink">{$mastheadMemberCount}</div>
 				</div>
-				<div>
-					<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.masthead.countriesRepresented"}</div>
+				<div class="min-w-0">
+					<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.masthead.countriesRepresented"}</div>
 					<div class="mt-1 font-serif text-2xl font-medium text-ink">{$mastheadCountries|@count|default:1}</div>
 				</div>
-				<div>
-					<div class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3">{translate key="plugins.themes.editorial.policy.reviewMethod"}</div>
+				<div class="min-w-0">
+					<div class="font-mono text-[11px] uppercase tracking-[0.12em] text-ink-3">{translate key="plugins.themes.editorial.policy.reviewMethod"}</div>
 					<div class="mt-1 text-sm font-medium text-ink">
 						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="publication-ethics"}" class="text-accent-deep hover:underline">
 							{$editorialReviewLabel|default:{translate key="plugins.themes.editorial.peerReviewed"}|escape} &rarr;
@@ -97,7 +97,7 @@
 								</div>
 								<div class="min-w-0 flex-1 space-y-1">
 									{if !empty($mastheadUser['dateStart'])}
-										<div class="date_start font-mono text-[10px] uppercase tracking-[0.12em] text-accent-deep">
+										<div class="date_start font-mono text-[11px] uppercase tracking-[0.1em] text-accent-deep">
 											{translate key="common.fromUntil" from=$mastheadUser['dateStart'] until=""}
 										</div>
 									{/if}
@@ -126,7 +126,7 @@
 									{/if}
 									{if $memberBio || $memberUrl}
 										<details class="pt-1 text-xs text-ink-2">
-											<summary class="cursor-pointer font-mono text-[10px] uppercase tracking-wider text-accent-deep hover:underline select-none">
+											<summary class="inline-flex min-h-11 items-center py-2 cursor-pointer font-mono text-xs uppercase tracking-wider text-accent-deep hover:underline select-none">
 												{translate key="plugins.themes.editorial.masthead.profileBio"}
 											</summary>
 											<div class="mt-2 space-y-2 border-t border-rule pt-2">

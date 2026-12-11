@@ -26,7 +26,7 @@
 					{/if}
 				</div>
 
-				<h2 class="font-serif text-4xl font-normal leading-[1.03] tracking-tight text-ink sm:text-5xl lg:text-[3.5rem]">
+				<h2 class="font-serif text-[1.875rem] font-normal leading-[1.08] tracking-tight text-ink sm:text-5xl sm:leading-[1.03] lg:text-[3.5rem]">
 					{if $editorialHeroHeadline}
 						{$editorialHeroHeadline|escape}
 					{else}
@@ -61,7 +61,7 @@
 								name="query"
 								autocomplete="off"
 								placeholder="{translate|escape key="plugins.themes.editorial.site.heroSearchPlaceholder"}"
-								class="w-full min-w-0 border-0 bg-transparent py-2.5 text-sm text-ink placeholder:text-ink-3 focus:outline-none sm:text-base"
+								class="w-full min-w-0 border-0 bg-transparent py-2.5 text-base text-ink placeholder:text-ink-3 focus:outline-none"
 							/>
 						</div>
 						<button type="submit" class="inline-flex shrink-0 items-center justify-center gap-2 bg-accent px-5 py-2.5 text-sm font-medium text-paper hover:bg-accent-deep transition-colors cursor-pointer">
@@ -141,7 +141,7 @@
 										<img src="{$scCover|escape}" alt="{$showcaseJournal->getLocalizedName()|escape}" class="h-full w-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-300">
 									{else}
 										<div class="flex h-full w-full flex-col justify-between bg-accent-dark p-4 text-paper">
-											<span class="font-mono text-[10px] uppercase tracking-widest text-paper/75">
+											<span class="font-mono text-[11px] uppercase tracking-widest text-paper/75">
 												{$showcaseJournal->getLocalizedAcronym()|default:$showcaseJournal->getPath()|escape}
 											</span>
 											<div class="font-serif text-lg font-medium leading-snug line-clamp-3">
@@ -183,7 +183,7 @@
 	{if $editorialIndexingItems && $editorialIndexingItems|@count}
 		<div class="border-b border-rule bg-paper-2 py-2.5 sm:py-4 overflow-hidden">
 			<div class="editorial-wrap flex items-center gap-3 sm:gap-8">
-				<div class="shrink-0 border-r border-rule pr-3 sm:pr-6 font-mono text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] sm:tracking-[0.16em] text-ink-3">
+				<div class="shrink-0 border-r border-rule pr-3 sm:pr-6 font-mono text-[11px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.16em] text-ink-3">
 					{translate key="plugins.themes.editorial.indexedPreserved"}
 				</div>
 				<div class="min-w-0 flex-1 overflow-hidden">
@@ -217,14 +217,14 @@
 	{if $editorialShowStatsStrip}
 		<div class="border-b border-rule bg-paper">
 			<div class="editorial-wrap">
-				<div class="grid grid-cols-1 divide-y divide-rule border-x border-rule min-[420px]:grid-cols-2 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-					<div class="relative min-w-0 p-3 sm:p-6 lg:p-8">
-						<div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3 sm:absolute sm:right-5 sm:top-4">01 / 04</div>
-						<div class="mt-2 font-serif text-2xl font-medium tracking-tight text-ink sm:mt-0 sm:text-3xl lg:text-5xl">{$editorialAccessLabel|default:"Open Access"|escape}</div>
+				<div class="grid grid-cols-1 border-l border-rule min-[440px]:grid-cols-2 sm:grid-cols-4 [&>*]:border-r [&>*]:border-b [&>*]:border-rule -mb-px">
+					<div class="relative min-w-0 p-3.5 sm:p-6 lg:p-8">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 sm:absolute sm:right-5 sm:top-4">01 / 04</div>
+						<div class="mt-2 font-serif text-xl font-medium tracking-tight text-ink sm:mt-0 sm:text-3xl lg:text-4xl break-words">{$editorialAccessLabel|default:"Open Access"|escape}</div>
 						<div class="mt-2 text-xs text-ink-3">{$editorialReviewLabel|default:"Peer Reviewed"|escape}</div>
 					</div>
-					<div class="relative min-w-0 p-3 sm:p-6 lg:p-8">
-						<div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3 sm:absolute sm:right-5 sm:top-4">02 / 04</div>
+					<div class="relative min-w-0 p-3.5 sm:p-6 lg:p-8">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 sm:absolute sm:right-5 sm:top-4">02 / 04</div>
 						{if $journals}
 							{assign var="siteJournalTotal" value=$journals|@count}
 						{else}
@@ -233,13 +233,13 @@
 						<div class="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:mt-0 sm:text-4xl lg:text-5xl">{$editorialSiteJournalCount|default:$siteJournalTotal}</div>
 						<div class="mt-2 text-xs text-ink-3">{translate key="plugins.themes.editorial.site.activeJournals"}</div>
 					</div>
-					<div class="relative min-w-0 p-3 sm:p-6 lg:p-8">
-						<div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3 sm:absolute sm:right-5 sm:top-4">03 / 04</div>
+					<div class="relative min-w-0 p-3.5 sm:p-6 lg:p-8">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 sm:absolute sm:right-5 sm:top-4">03 / 04</div>
 						<div class="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:mt-0 sm:text-4xl lg:text-5xl">{$editorialSiteTotalIssues|default:0|number_format}</div>
 						<div class="mt-2 text-xs text-ink-3">{translate key="plugins.themes.editorial.publishedIssues"}</div>
 					</div>
-					<div class="relative min-w-0 p-3 sm:p-6 lg:p-8">
-						<div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3 sm:absolute sm:right-5 sm:top-4">04 / 04</div>
+					<div class="relative min-w-0 p-3.5 sm:p-6 lg:p-8">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 sm:absolute sm:right-5 sm:top-4">04 / 04</div>
 						<div class="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:mt-0 sm:text-4xl lg:text-5xl">{$editorialSiteTotalArticles|default:0|number_format}</div>
 						<div class="mt-2 text-xs text-ink-3">{translate key="plugins.themes.editorial.publishedArticles"}</div>
 					</div>
@@ -307,7 +307,7 @@
 								>
 							{else}
 								<div class="flex h-full w-full flex-col justify-between bg-accent-dark p-4 text-paper">
-									<span class="font-mono text-[10px] uppercase tracking-widest text-paper/70">
+									<span class="font-mono text-[11px] uppercase tracking-widest text-paper/70">
 										{$journal->getLocalizedAcronym()|default:$journal->getPath()|escape}
 									</span>
 									<span class="font-serif text-base font-medium leading-snug line-clamp-4">

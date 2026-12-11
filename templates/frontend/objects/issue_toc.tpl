@@ -41,22 +41,22 @@
 				<dl class="divide-y divide-rule border-t border-rule text-sm">
 					{if $issue->getIssueIdentification()}
 						<div class="flex justify-between gap-4 py-2.5">
-							<dt class="font-mono text-xs uppercase tracking-wider text-ink-3">{translate key="issue.issue"}</dt>
-							<dd class="text-right font-medium text-ink">{$issue->getIssueIdentification()|escape}</dd>
+							<dt class="shrink-0 font-mono text-xs uppercase tracking-wider text-ink-3">{translate key="issue.issue"}</dt>
+							<dd class="min-w-0 text-right font-medium text-ink break-words">{$issue->getIssueIdentification()|escape}</dd>
 						</div>
 					{/if}
 					{if $includeIssuePublishDate && $issue->getDatePublished()}
 						<div class="flex justify-between gap-4 py-2.5">
-							<dt class="font-mono text-xs uppercase tracking-wider text-ink-3">{translate key="submissions.published"}</dt>
-							<dd class="text-right font-medium text-ink">{$issue->getDatePublished()|date_format:$dateFormatShort}</dd>
+							<dt class="shrink-0 font-mono text-xs uppercase tracking-wider text-ink-3">{translate key="submissions.published"}</dt>
+							<dd class="min-w-0 text-right font-medium text-ink">{$issue->getDatePublished()|date_format:$dateFormatShort}</dd>
 						</div>
 					{/if}
 					{assign var=doiObject value=$issue->getData('doiObject')}
 					{if $doiObject}
 						{assign var="doiUrl" value=$doiObject->getData('resolvingUrl')|escape}
 						<div class="flex justify-between gap-4 py-2.5">
-							<dt class="font-mono text-xs uppercase tracking-wider text-ink-3">DOI</dt>
-							<dd class="text-right font-mono text-xs break-all"><a class="text-accent-deep hover:underline" href="{$doiUrl|escape}">{$doiUrl}</a></dd>
+							<dt class="shrink-0 font-mono text-xs uppercase tracking-wider text-ink-3">DOI</dt>
+							<dd class="min-w-0 text-right font-mono text-xs break-all"><a class="text-accent-deep hover:underline" href="{$doiUrl|escape}">{$doiUrl}</a></dd>
 						</div>
 					{/if}
 				</dl>
@@ -85,11 +85,11 @@
 				{if $section.articles}
 					<div class="space-y-2">
 						{if $section.title}
-							<div class="flex items-baseline justify-between border-b-2 border-ink pb-2">
-								<{$heading} class="font-serif text-2xl font-medium text-ink">
+							<div class="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-ink pb-2">
+								<{$heading} class="min-w-0 font-serif text-2xl font-medium text-ink">
 									{$section.title|escape}
 								</{$heading}>
-								<span class="font-mono text-xs text-ink-3">
+								<span class="shrink-0 font-mono text-xs text-ink-3">
 									{translate key="plugins.themes.editorial.papersCount" count=$section.articles|@count total=$section.articles|@count}
 								</span>
 							</div>

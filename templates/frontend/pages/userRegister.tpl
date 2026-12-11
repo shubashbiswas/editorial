@@ -57,7 +57,7 @@
 				<div class="space-y-1.5 border-b border-rule pb-3">
 					<div class="flex flex-wrap items-center justify-between gap-2">
 						{include file="frontend/components/breadcrumbs.tpl" currentTitleKey="user.register"}
-						<span class="font-mono text-[10px] uppercase tracking-[0.14em] text-accent-deep">
+						<span class="font-mono text-[11px] uppercase tracking-[0.12em] text-accent-deep">
 							{translate key="plugins.themes.editorial.memberAccess"}
 						</span>
 					</div>
@@ -218,7 +218,7 @@
 						{/if}
 
 						<div class="buttons flex-col !items-stretch sm:flex-row sm:!items-center sm:justify-between gap-3 pt-1">
-							<button class="submit w-full sm:w-auto sm:min-w-44 justify-center rounded-lg bg-ink px-6 py-2.5 text-sm font-medium text-paper hover:bg-accent-deep transition-colors" type="submit">
+							<button class="submit min-h-11 w-full sm:w-auto sm:min-w-44 justify-center rounded-lg bg-ink px-6 py-2.5 text-sm font-medium text-paper hover:bg-accent-deep transition-colors" type="submit">
 								<span>{translate key="user.register"}</span>
 								<span class="ml-1.5" aria-hidden="true">&rarr;</span>
 							</button>
@@ -226,7 +226,7 @@
 							{capture assign="rolesProfileUrl"}{url page="user" op="profile" path="roles"}{/capture}
 							<div class="flex flex-wrap items-center justify-center gap-1.5 text-sm text-ink-3">
 								<span>{translate key="plugins.themes.editorial.alreadyRegistered"}</span>
-								<a href="{url page="login" source=$rolesProfileUrl}" class="login inline-flex items-center py-0.5 font-medium text-accent-deep hover:underline underline-offset-4">{translate key="user.login"}</a>
+								<a href="{url page="login" source=$rolesProfileUrl}" class="login inline-flex min-h-11 items-center px-1 py-2 font-medium text-accent-deep hover:underline underline-offset-4">{translate key="user.login"}</a>
 							</div>
 						</div>
 					</form>

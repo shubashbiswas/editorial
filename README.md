@@ -18,7 +18,7 @@ A modern, standalone Tailwind v4 editorial theme for **Open Journal Systems (OJS
 
 ### Option 1: Install from GitHub Releases (Recommended for OJS Servers)
 
-1. Download `editorial-v1.2.0.tar.gz` from [GitHub Releases](https://github.com/shubashbiswas/editorial/releases).
+1. Download `editorial-v1.3.0.tar.gz` from [GitHub Releases](https://github.com/shubashbiswas/editorial/releases).
 2. In your OJS Dashboard, navigate to **Website Settings → Plugins → Upload A New Plugin** and upload the `.tar.gz` archive.
 3. Enable **Editorial Tailwind Theme** under **Installed Plugins**.
 4. Open **Website Settings → Appearance → Theme**, select **Editorial Tailwind Theme**, and configure your palette, surface color mode, hero headline, stats strip, download chart, and indexing list.

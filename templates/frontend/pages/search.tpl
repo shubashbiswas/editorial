@@ -76,7 +76,7 @@
 									{translate key="search.author"}
 								</label>
 								{block name=searchAuthors}
-									<input type="text" id="authors" name="authors" value="{$authors|escape}" class="w-full rounded-lg border border-rule-2 bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none">
+									<input type="text" id="authors" name="authors" value="{$authors|escape}" class="min-h-11 w-full rounded-lg border border-rule-2 bg-paper px-3 py-2.5 text-base sm:text-sm text-ink focus:border-accent focus:outline-none">
 								{/block}
 							</div>
 
@@ -85,7 +85,7 @@
 									<label class="label label_contexts block font-mono text-[11px] uppercase tracking-wider text-ink-3" for="searchJournal">
 										{translate key="search.journal"}
 									</label>
-									<select name="searchJournal" id="searchJournal" class="w-full rounded-lg border border-rule-2 bg-paper px-3 py-2.5 text-sm text-ink focus:border-accent focus:outline-none">
+									<select name="searchJournal" id="searchJournal" class="min-h-11 w-full rounded-lg border border-rule-2 bg-paper px-3 py-2.5 text-base sm:text-sm text-ink focus:border-accent focus:outline-none">
 										<option></option>
 										{foreach from=$searchableContexts item="searchableContext"}
 											<option value="{$searchableContext->id}" {if $searchJournal == $searchableContext->id}selected{/if}>
@@ -111,11 +111,11 @@
 						{call_hook name="Templates::Search::SearchResults::AdditionalFilters"}
 
 						<div class="pt-1 space-y-2">
-							<button class="submit w-full justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-paper hover:bg-accent-deep transition-colors cursor-pointer" type="submit">
+							<button class="submit min-h-11 w-full justify-center rounded-lg bg-accent px-4 py-2.5 text-sm font-medium text-paper hover:bg-accent-deep transition-colors cursor-pointer" type="submit">
 								{translate key="common.search"}
 							</button>
 							{if $query || $authors || $searchJournal || $dateFrom || $dateTo}
-								<a href="{url page="search"}" class="inline-flex w-full items-center justify-center rounded-lg border border-rule-2 bg-paper px-4 py-2 text-xs font-medium text-ink-2 hover:border-ink hover:text-ink transition-colors">
+								<a href="{url page="search"}" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-rule-2 bg-paper px-4 py-2.5 text-sm sm:text-xs font-medium text-ink-2 hover:border-ink hover:text-ink transition-colors">
 									{translate key="plugins.themes.editorial.clearFilters"}
 								</a>
 							{/if}

@@ -43,7 +43,7 @@
 					{/if}
 				</div>
 
-				<h2 class="font-serif text-4xl font-normal leading-[1.04] tracking-tight text-ink sm:text-5xl lg:text-6xl">
+				<h2 class="font-serif text-[1.875rem] font-normal leading-[1.08] tracking-tight text-ink sm:text-5xl sm:leading-[1.04] lg:text-6xl">
 					{if $editorialHeroHeadline}
 						{$editorialHeroHeadline|escape}
 					{else}
@@ -112,7 +112,7 @@
 	{if $editorialIndexingItems && $editorialIndexingItems|@count}
 		<div class="border-b border-rule bg-paper-2 py-2.5 sm:py-4 overflow-hidden">
 			<div class="editorial-wrap flex items-center gap-3 sm:gap-8">
-				<div class="shrink-0 border-r border-rule pr-3 sm:pr-6 font-mono text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] sm:tracking-[0.16em] text-ink-3">
+				<div class="shrink-0 border-r border-rule pr-3 sm:pr-6 font-mono text-[11px] font-medium uppercase tracking-[0.12em] sm:tracking-[0.16em] text-ink-3">
 					{translate key="plugins.themes.editorial.indexedPreserved"}
 				</div>
 				<div class="min-w-0 flex-1 overflow-hidden">
@@ -146,19 +146,19 @@
 	{if $editorialShowStatsStrip}
 		<div class="border-b border-rule bg-paper">
 			<div class="editorial-wrap">
-				<div class="grid grid-cols-1 divide-y divide-rule border-x border-rule min-[420px]:grid-cols-2 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-					<div class="relative min-w-0 p-3 sm:p-6 lg:p-8">
-						<div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3 sm:absolute sm:right-5 sm:top-4">01 / 04</div>
-						<div class="mt-2 font-serif text-2xl font-medium tracking-tight text-ink sm:mt-0 sm:text-3xl lg:text-5xl">{$editorialAccessLabel|default:"Open Access"|escape}</div>
+				<div class="grid grid-cols-1 border-l border-rule min-[440px]:grid-cols-2 sm:grid-cols-4 [&>*]:border-r [&>*]:border-b [&>*]:border-rule -mb-px">
+					<div class="relative min-w-0 p-3.5 sm:p-6 lg:p-8">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 sm:absolute sm:right-5 sm:top-4">01 / 04</div>
+						<div class="mt-2 font-serif text-xl font-medium tracking-tight text-ink sm:mt-0 sm:text-3xl lg:text-4xl break-words">{$editorialAccessLabel|default:"Open Access"|escape}</div>
 						<div class="mt-2 text-xs text-ink-3">{$editorialReviewLabel|default:"Peer Reviewed"|escape}</div>
 					</div>
-					<div class="relative min-w-0 p-3 sm:p-6 lg:p-8">
-						<div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3 sm:absolute sm:right-5 sm:top-4">02 / 04</div>
+					<div class="relative min-w-0 p-3.5 sm:p-6 lg:p-8">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 sm:absolute sm:right-5 sm:top-4">02 / 04</div>
 						<div class="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:mt-0 sm:text-4xl lg:text-5xl">{$currentIssueArticleCount}</div>
 						<div class="mt-2 text-xs text-ink-3">{translate key="journal.currentIssue"}</div>
 					</div>
-					<div class="relative min-w-0 p-3 sm:p-6 lg:p-8">
-						<div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3 sm:absolute sm:right-5 sm:top-4">03 / 04</div>
+					<div class="relative min-w-0 p-3.5 sm:p-6 lg:p-8">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 sm:absolute sm:right-5 sm:top-4">03 / 04</div>
 						<div class="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:mt-0 sm:text-4xl lg:text-5xl">
 							{if $editorialTotalIssues !== null}
 								{$editorialTotalIssues}
@@ -174,8 +174,8 @@
 							{/if}
 						</div>
 					</div>
-					<div class="relative min-w-0 p-3 sm:p-6 lg:p-8">
-						<div class="font-mono text-[10px] uppercase tracking-[0.16em] text-ink-3 sm:absolute sm:right-5 sm:top-4">04 / 04</div>
+					<div class="relative min-w-0 p-3.5 sm:p-6 lg:p-8">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 sm:absolute sm:right-5 sm:top-4">04 / 04</div>
 						<div class="mt-2 font-serif text-3xl font-medium tracking-tight text-ink sm:mt-0 sm:text-4xl lg:text-5xl">
 							{if $editorialTotalArticles !== null}
 								{$editorialTotalArticles}

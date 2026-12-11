@@ -29,7 +29,7 @@
 
 		{* Top Dark Utility Bar *}
 		<div class="editorial-util bg-ink text-paper">
-			<div class="editorial-header-wrap flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-1.5 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.08em]">
+			<div class="editorial-header-wrap flex min-h-9 flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.08em]">
 				<div class="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-paper/85">
 					<span class="inline-flex items-center gap-2">
 						<span class="editorial-util-dot shrink-0" aria-hidden="true"></span>
@@ -105,11 +105,11 @@
 								{$brandTitle|substr:0:1|upper|escape}
 							</div>
 							<div class="min-w-0 leading-tight">
-								<div class="font-serif text-lg font-medium tracking-tight text-ink truncate max-w-[240px] group-hover:text-accent-deep transition-colors">
+								<div class="font-serif text-base font-medium tracking-tight text-ink line-clamp-2 max-w-[210px] sm:truncate sm:text-lg sm:max-w-[260px] group-hover:text-accent-deep transition-colors">
 									{$brandTitle}
 								</div>
 								{if $currentContext && $currentContext->getLocalizedAcronym()}
-									<div class="hidden sm:block font-mono text-[10px] uppercase tracking-[0.14em] text-ink-3 truncate max-w-[240px] mt-0.5">
+									<div class="hidden sm:block font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3 truncate max-w-[260px] mt-0.5">
 										{$currentContext->getLocalizedName()|escape}
 									</div>
 								{/if}
@@ -225,7 +225,10 @@
 					</svg>
 					<label for="editorialOverlaySearchInput" class="pkp_screen_reader">{translate key="search.searchFor"}</label>
 					<input id="editorialOverlaySearchInput" data-editorial-search-input type="search" name="query" placeholder="{translate|escape key="plugins.themes.editorial.searchPlaceholder"}" autocomplete="off" />
-					<button type="button" data-editorial-search-close class="editorial-search-esc">ESC</button>
+					<button type="button" data-editorial-search-close aria-label="{translate|escape key="plugins.themes.editorial.close"}" class="editorial-search-esc">
+						<span class="sm:hidden">{translate key="plugins.themes.editorial.close"}</span>
+						<span class="hidden sm:inline">ESC</span>
+					</button>
 				</form>
 				<div class="editorial-search-footer">
 					<span class="hidden sm:inline">Enter &crarr;</span>
