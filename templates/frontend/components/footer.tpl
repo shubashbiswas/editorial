@@ -6,17 +6,34 @@
 
 			</div><!-- .pkp_structure_main -->
 
-			{if empty($isFullWidth) && empty($editorialIsFullWidth)}
-				{capture assign="sidebarCode"}{call_hook name="Templates::Common::Sidebar"}{/capture}
-				{if $sidebarCode}
-					<aside class="pkp_structure_sidebar left" role="complementary">
-						{$sidebarCode}
+			{assign var="editorialHasFullWidthBlocks" value=false}
+			{assign var="editorialPlacement" value=$editorialSidebarPlacement|default:"band"}
+			{if !isset($editorialSidebarCode) && empty($editorialHideSidebar)}
+				{capture assign="editorialSidebarCode"}{call_hook name="Templates::Common::Sidebar"}{/capture}
+			{/if}
+			{if empty($isFullWidth) && empty($editorialIsFullWidth) && empty($editorialHideSidebar)}
+				{if $editorialSidebarCode|trim}
+					<aside class="pkp_structure_sidebar left" role="complementary" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
+						{$editorialSidebarCode}
 					</aside>
 				{/if}
 			{/if}
 		</div><!-- .pkp_structure_content -->
 
-		<footer class="editorial-footer mt-8 sm:mt-14 bg-ink text-paper/85" role="contentinfo">
+		{if (!empty($isFullWidth) || !empty($editorialIsFullWidth)) && empty($editorialHideSidebar) && ($editorialPlacement === 'band' || $editorialPlacement === 'both')}
+			{if $editorialSidebarCode|trim}
+				{assign var="editorialHasFullWidthBlocks" value=true}
+				<aside class="editorial-blocks-band border-t border-rule bg-paper-2/45 py-8 sm:py-12" role="complementary" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
+					<div class="editorial-wrap">
+						<div class="pkp_structure_sidebar editorial-blocks-grid">
+							{$editorialSidebarCode}
+						</div>
+					</div>
+				</aside>
+			{/if}
+		{/if}
+
+		<footer class="editorial-footer{if !$editorialHasFullWidthBlocks} mt-8 sm:mt-14{/if} bg-ink text-paper/85" role="contentinfo">
 			<a id="pkp_content_footer"></a>
 
 			<div class="editorial-wrap pt-7 pb-16 sm:pt-14 sm:pb-8">

@@ -3,7 +3,7 @@
  *
  * Editorial Tailwind v4 Lost Password page.
  *}
-{include file="frontend/components/header.tpl" pageTitle="user.login.resetPassword" isFullWidth=true}
+{include file="frontend/components/header.tpl" pageTitle="user.login.resetPassword" isFullWidth=true hideSidebar=true}
 
 <div class="page page_lost_password bg-paper">
 	<div class="editorial-wrap py-6 sm:py-14 lg:py-20">

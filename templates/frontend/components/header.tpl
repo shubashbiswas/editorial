@@ -9,6 +9,16 @@
 		{assign var="showingLogo" value=false}
 	{/if}
 {/strip}
+{if $hideSidebar}
+	{assign var="editorialHideSidebar" value=true scope="parent"}
+{/if}
+{assign var="editorialSidebarPlacement" value=$editorialSidebarPlacement|default:"band"}
+{assign var="editorialSidebarCode" value=""}
+{if empty($hideSidebar) && empty($editorialHideSidebar) && (empty($isFullWidth) || $editorialSidebarPlacement !== 'none')}
+	{capture assign="editorialSidebarCode"}{call_hook name="Templates::Common::Sidebar"}{/capture}
+{/if}
+{assign var="editorialSidebarCode" value=$editorialSidebarCode scope="parent"}
+{assign var="editorialShowSidebarDrawer" value=(!empty($isFullWidth) && !empty($editorialSidebarCode|trim) && ($editorialSidebarPlacement === 'drawer' || $editorialSidebarPlacement === 'both'))}
 <!DOCTYPE html>
 <html lang="{$currentLocale|replace:"_":"-"}" xml:lang="{$currentLocale|replace:"_":"-"}" data-palette="{$editorialPalette|escape|default:"navy"}" data-color-mode="{$editorialColorMode|escape|default:"light"}">
 {if !$pageTitleTranslated}
@@ -56,6 +66,30 @@
 						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="information" op="librarians"}" class="hidden xl:inline whitespace-nowrap text-paper/80 hover:text-paper transition-colors">
 							{translate key="navigation.infoForLibrarians"}
 						</a>
+					{/if}
+					{if !empty($editorialLanguageLocales) && $editorialLanguageLocales|@count > 1}
+						<nav class="editorial-util-lang" aria-label="{translate|escape key="common.language"}">
+							<ul class="editorial-util-user-nav">
+								<li>
+									<a href="#editorialLangMenu" data-editorial-lang-trigger>
+										<svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+											<circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.3"/>
+											<path d="M2 8h12M8 2c1.8 1.6 2.6 3.7 2.6 6S9.8 12.4 8 14M8 2C6.2 3.6 5.4 5.7 5.4 8S6.2 12.4 8 14" stroke="currentColor" stroke-width="1.3"/>
+										</svg>
+										<span>{$editorialLanguageLocales[$editorialCurrentLocale]|default:$editorialCurrentLocale|escape}</span>
+									</a>
+									<ul id="editorialLangMenu">
+										{foreach from=$editorialLanguageLocales item=localeName key=localeKey}
+											<li>
+												<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="user" op="setLocale" path=$localeKey source=$smarty.server.SERVER_NAME|cat:$smarty.server.REQUEST_URI}"{if $localeKey == $editorialCurrentLocale} class="is-active" aria-current="true"{/if} lang="{$localeKey|replace:"_":"-"}">
+													{$localeName|escape}
+												</a>
+											</li>
+										{/foreach}
+									</ul>
+								</li>
+							</ul>
+						</nav>
 					{/if}
 					<div id="navigationUserWrapper">
 						{load_menu name="user" id="navigationUser" ulClass="editorial-util-user-nav" liClass="profile"}
@@ -152,6 +186,23 @@
 						</svg>
 					</button>
 
+					{if $editorialShowSidebarDrawer}
+						<button
+							type="button"
+							data-editorial-sidebar-toggle
+							aria-expanded="false"
+							aria-controls="editorialSidebarDrawer"
+							aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}"
+							title="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}"
+							class="editorial-icon-btn"
+						>
+							<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+								<rect x="2" y="2.5" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.35"/>
+								<path d="M9.5 2.5v11" stroke="currentColor" stroke-width="1.35"/>
+							</svg>
+						</button>
+					{/if}
+
 					<button type="button" data-editorial-menu-toggle aria-expanded="false" aria-controls="editorialMobileMenu" aria-label="{translate|escape key="plugins.themes.editorial.menuToggle"}" class="editorial-icon-btn lg:hidden">
 						<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 							<path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.4"/>
@@ -197,6 +248,26 @@
 				<div class="border-t border-rule pt-5 space-y-4">
 					{load_menu name="user" id="navigationUserMobile" ulClass="editorial-mobile-user-nav" liClass="profile"}
 
+					{if !empty($editorialLanguageLocales) && $editorialLanguageLocales|@count > 1}
+						<div class="border-t border-rule pt-4 space-y-2">
+							<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">
+								{translate key="common.language"}
+							</div>
+							<div class="flex flex-wrap gap-2">
+								{foreach from=$editorialLanguageLocales item=localeName key=localeKey}
+									<a
+										href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="user" op="setLocale" path=$localeKey source=$smarty.server.SERVER_NAME|cat:$smarty.server.REQUEST_URI}"
+										lang="{$localeKey|replace:"_":"-"}"
+										{if $localeKey == $editorialCurrentLocale} aria-current="true"{/if}
+										class="inline-flex min-h-10 items-center rounded-full border px-3 py-1.5 text-xs font-medium transition-colors {if $localeKey == $editorialCurrentLocale}border-accent bg-accent-soft text-accent-deep font-semibold{else}border-rule-2 bg-paper text-ink-2 hover:border-ink hover:text-ink{/if}"
+									>
+										{$localeName|escape}
+									</a>
+								{/foreach}
+							</div>
+						</div>
+					{/if}
+
 					{if $currentContext}
 						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="submissions"}" class="flex w-full items-center justify-between bg-ink px-5 py-3.5 text-[15px] font-medium text-paper hover:bg-accent-deep transition-colors">
 							<span>{translate key="plugins.themes.editorial.submitManuscript"}</span>
@@ -238,6 +309,27 @@
 				</div>
 			</div>
 		</div>
+
+		{if $editorialShowSidebarDrawer}
+			<div id="editorialSidebarDrawer" data-editorial-sidebar-drawer class="editorial-sidebar-drawer hidden" role="dialog" aria-modal="true" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
+				<div class="editorial-sidebar-backdrop" data-editorial-sidebar-close></div>
+				<aside class="editorial-sidebar-panel" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
+					<div class="flex items-center justify-between border-b border-rule pb-4 mb-5">
+						<span class="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-ink-3">
+							{translate key="plugins.themes.editorial.sidebarBlocks"}
+						</span>
+						<button type="button" data-editorial-sidebar-close aria-label="{translate|escape key="plugins.themes.editorial.close"}" class="editorial-icon-btn">
+							<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+								<path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="1.4" stroke-linecap="square"/>
+							</svg>
+						</button>
+					</div>
+					<div class="pkp_structure_sidebar editorial-drawer-blocks">
+						{$editorialSidebarCode}
+					</div>
+				</aside>
+			</div>
+		{/if}
 
 		{if $isFullWidth}
 			{assign var=hasSidebar value=0}

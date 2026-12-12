@@ -89,6 +89,15 @@
         trigger.setAttribute('aria-expanded', 'false');
       }
     });
+
+    if (trigger.hasAttribute('data-editorial-lang-trigger')) {
+      trigger.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const isOpen = item.classList.toggle('is-open');
+        trigger.setAttribute('aria-expanded', String(isOpen));
+      });
+    }
   });
 
   document.addEventListener('click', (e) => {
@@ -196,7 +205,56 @@
   markContainerActiveLinks('.editorial-util', { markTopParent: true });
   markContainerActiveLinks('.editorial-footer ul', { markTopParent: false });
 
-  // ── 3. Header Search Overlay (Ctrl/Cmd+K, /, icon button) ─────
+  // ── 3. Header Search Overlay & Sidebar Resources Drawer ───────
+  const sidebarDrawer = document.querySelector('[data-editorial-sidebar-drawer]');
+  const sidebarToggleBtn = document.querySelector('[data-editorial-sidebar-toggle]');
+  const sidebarCloseBtns = document.querySelectorAll('[data-editorial-sidebar-close]');
+
+  const getFocusableInSidebar = () => {
+    if (!sidebarDrawer) return [];
+    return Array.from(
+      sidebarDrawer.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])')
+    ).filter((el) => el.offsetParent !== null);
+  };
+
+  const setSidebarDrawerOpen = (isOpen) => {
+    if (!sidebarDrawer) return;
+    sidebarDrawer.classList.toggle('hidden', !isOpen);
+    document.body.classList.toggle('overflow-hidden', isOpen);
+    if (sidebarToggleBtn) sidebarToggleBtn.setAttribute('aria-expanded', String(isOpen));
+    if (isOpen) {
+      const closeBtnEl = sidebarDrawer.querySelector('button[data-editorial-sidebar-close]');
+      if (closeBtnEl) closeBtnEl.focus();
+      requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+    } else if (sidebarToggleBtn) {
+      sidebarToggleBtn.focus();
+    }
+  };
+
+  if (sidebarToggleBtn && sidebarDrawer) {
+    sidebarToggleBtn.addEventListener('click', () => {
+      const expanded = sidebarToggleBtn.getAttribute('aria-expanded') === 'true';
+      setSidebarDrawerOpen(!expanded);
+    });
+  }
+  sidebarCloseBtns.forEach((btn) => btn.addEventListener('click', () => setSidebarDrawerOpen(false)));
+  if (sidebarDrawer) {
+    sidebarDrawer.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab' || sidebarDrawer.classList.contains('hidden')) return;
+      const focusable = getFocusableInSidebar();
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    });
+  }
+
   const searchOverlay = document.querySelector('[data-editorial-search-overlay]');
   const searchInput = document.querySelector('[data-editorial-search-input]');
   const searchTriggers = document.querySelectorAll('[data-editorial-search-trigger]');
@@ -226,6 +284,7 @@
     if (e.key === 'Escape') {
       if (searchOverlay && !searchOverlay.classList.contains('hidden')) setSearchOpen(false);
       if (mobileDrawer && !mobileDrawer.classList.contains('hidden')) setMobileMenuOpen(false);
+      if (sidebarDrawer && !sidebarDrawer.classList.contains('hidden')) setSidebarDrawerOpen(false);
       return;
     }
 

@@ -3,7 +3,7 @@
  *
  * Editorial split-shell registration page preserving OpenID, ORCID, reCAPTCHA, and Altcha hooks/blocks.
  *}
-{include file="frontend/components/header.tpl" pageTitle="user.register" isFullWidth=true}
+{include file="frontend/components/header.tpl" pageTitle="user.register" isFullWidth=true hideSidebar=true}
 
 {assign var="siteContextId" value=PKP\core\PKPApplication::SITE_CONTEXT_ID|intval}
 

@@ -4,6 +4,18 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.4.0] - 2026-12-12
+
+### Added
+- **Full OJS Block Plugins (`Templates::Common::Sidebar`) Support**:
+  - Added configurable `sidebarPlacement` Theme Option (`band`, `drawer`, `both`, `none`; default `band`) in `EditorialThemePlugin.php` and `locale/en/locale.po`.
+  - Added `.editorial-blocks-band` / `.editorial-blocks-grid` responsive pre-footer block grid in `templates/frontend/components/footer.tpl` and a focus-trapped slide-over `#editorialSidebarDrawer` in `templates/frontend/components/header.tpl` + `js/main.js` (with `resize` dispatch on open for canvas-based blocks such as Keyword Cloud).
+  - Styled core and community OJS Block Plugins in `styles/input.css`: `information`, `languageToggle`, `browse`, `makeSubmission`, `developedBy`, `mostRead`, `announcementsBlock`, `subscription`, `keywordCloudClassicBeautiful`, and `customBlockManager` (including TinyMCE prose/lists and dark/auto inline black-text contrast overrides).
+- **Header & Mobile Language Switcher**:
+  - Generalized plugin detection to `EditorialThemePlugin::isPluginEnabled()` and detected `LanguageToggleBlockPlugin` on multi-locale sites to surface a compact language dropdown in `.editorial-util` and pill selector in `#editorialMobileMenu`.
+- **Distraction-Free Auth & Utility Pages**:
+  - Added `hideSidebar=true` support in `header.tpl`/`footer.tpl` and applied it to `userLogin.tpl`, `userRegister.tpl`, `userLostPassword.tpl`, `userConfirmActivation.tpl`, `userRegisterComplete.tpl`, `error.tpl`, and `message.tpl`.
+
 ## [1.3.2] - 2026-12-11
 
 ### Added

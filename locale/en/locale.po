@@ -601,3 +601,24 @@ msgstr "Sign in to your author, reviewer, or editorial account on {$journal}."
 
 msgid "plugins.themes.editorial.seo.registerDesc"
 msgstr "Create an author or reviewer account to submit manuscripts and collaborate with {$journal}."
+
+msgid "plugins.themes.editorial.sidebarBlocks"
+msgstr "Journal Sidebar"
+
+msgid "plugins.themes.editorial.option.sidebarPlacement.label"
+msgstr "Sidebar Block Plugins Placement"
+
+msgid "plugins.themes.editorial.option.sidebarPlacement.description"
+msgstr "Choose how enabled OJS Sidebar Block Plugins are displayed across reader-facing pages (auth and error pages remain clean)."
+
+msgid "plugins.themes.editorial.option.sidebarPlacement.band"
+msgstr "Pre-Footer Responsive Grid (Default)"
+
+msgid "plugins.themes.editorial.option.sidebarPlacement.drawer"
+msgstr "Slide-Over Header Drawer Only"
+
+msgid "plugins.themes.editorial.option.sidebarPlacement.both"
+msgstr "Both Header Drawer & Pre-Footer Grid"
+
+msgid "plugins.themes.editorial.option.sidebarPlacement.none"
+msgstr "Hide Block Plugins on Theme Pages"

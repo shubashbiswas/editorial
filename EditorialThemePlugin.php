@@ -33,6 +33,7 @@ use PKP\decision\Collector as DecisionCollector;
 use PKP\decision\Decision;
 use PKP\facades\Locale;
 use PKP\i18n\LocaleConversion;
+use PKP\i18n\LocaleMetadata;
 use PKP\plugins\Hook;
 use PKP\plugins\PluginRegistry;
 use PKP\submission\PKPSubmission;
@@ -43,6 +44,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
     public const VALID_PALETTES = ['navy', 'emerald', 'oxblood', 'ink'];
     public const VALID_COLOR_MODES = ['light', 'auto', 'dark'];
     public const VALID_STATS_OPTIONS = ['none', 'bar', 'line'];
+    public const VALID_SIDEBAR_PLACEMENTS = ['band', 'drawer', 'both', 'none'];
 
     /**
      * @copydoc ThemePlugin::isActive()
@@ -185,6 +187,31 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'default' => true,
         ]);
 
+        $this->addOption('sidebarPlacement', 'FieldOptions', [
+            'type' => 'radio',
+            'label' => __('plugins.themes.editorial.option.sidebarPlacement.label'),
+            'description' => __('plugins.themes.editorial.option.sidebarPlacement.description'),
+            'options' => [
+                [
+                    'value' => 'band',
+                    'label' => __('plugins.themes.editorial.option.sidebarPlacement.band'),
+                ],
+                [
+                    'value' => 'drawer',
+                    'label' => __('plugins.themes.editorial.option.sidebarPlacement.drawer'),
+                ],
+                [
+                    'value' => 'both',
+                    'label' => __('plugins.themes.editorial.option.sidebarPlacement.both'),
+                ],
+                [
+                    'value' => 'none',
+                    'label' => __('plugins.themes.editorial.option.sidebarPlacement.none'),
+                ],
+            ],
+            'default' => 'band',
+        ]);
+
         $this->addOption('showEditorialMetrics', 'FieldOptions', [
             'label' => __('plugins.themes.editorial.option.showEditorialMetrics.label'),
             'options' => [
@@ -265,15 +292,21 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             $colorMode = 'light';
         }
 
+        $sidebarPlacement = $this->getOption('sidebarPlacement');
+        if (!in_array($sidebarPlacement, self::VALID_SIDEBAR_PLACEMENTS, true)) {
+            $sidebarPlacement = 'band';
+        }
+
         $request = Application::get()->getRequest();
         $context = $request->getContext();
         $contextId = $context ? (int) $context->getId() : PKPApplication::SITE_CONTEXT_ID;
 
-        $hasPfl = $this->isGenericPluginEnabled('pflplugin', $contextId);
-        $hasCredit = $this->isGenericPluginEnabled('creditplugin', $contextId);
-        $hasCsl = $this->isGenericPluginEnabled('citationstylelanguageplugin', $contextId);
-        $hasGoogleScholar = $this->isGenericPluginEnabled('googlescholarplugin', $contextId);
-        $hasPln = $this->isGenericPluginEnabled('plnplugin', $contextId);
+        $hasPfl = $this->isPluginEnabled('generic', 'pflplugin', $contextId);
+        $hasCredit = $this->isPluginEnabled('generic', 'creditplugin', $contextId);
+        $hasCsl = $this->isPluginEnabled('generic', 'citationstylelanguageplugin', $contextId);
+        $hasGoogleScholar = $this->isPluginEnabled('generic', 'googlescholarplugin', $contextId);
+        $hasPln = $this->isPluginEnabled('generic', 'plnplugin', $contextId);
+        $hasLanguageToggle = $this->isPluginEnabled('blocks', 'languagetoggleblockplugin', $contextId);
 
         $indexingItems = $this->parseIndexingItems($request, $context, $hasPln);
         $countries = $this->getCountryMap();
@@ -281,6 +314,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         $data = [
             'editorialPalette' => $palette,
             'editorialColorMode' => $colorMode,
+            'editorialSidebarPlacement' => $sidebarPlacement,
             'editorialHeroHeadline' => trim((string) $this->getOption('heroHeadline')),
             'editorialShowStatsStrip' => (bool) $this->getOption('showStatsStrip'),
             'editorialShowPolicySummary' => $this->getOption('showPolicySummary') !== false,
@@ -295,6 +329,20 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         ];
 
         $locale = Locale::getLocale();
+        if ($hasLanguageToggle && !$request->isPost()) {
+            $supportedLocales = $context
+                ? $context->getSupportedLocales()
+                : $request->getSite()?->getSupportedLocales();
+            $languageLocales = Locale::getFormattedDisplayNames(
+                $supportedLocales,
+                Locale::getLocales(),
+                LocaleMetadata::LANGUAGE_LOCALE_ONLY
+            );
+            if (count($languageLocales) > 1) {
+                $data['editorialLanguageLocales'] = $languageLocales;
+                $data['editorialCurrentLocale'] = $locale;
+            }
+        }
         $siteData = null;
         $journalSummary = null;
 
@@ -410,12 +458,12 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
     }
 
     /**
-     * Check whether a generic plugin is enabled for the active context.
+     * Check whether a plugin in the given category is enabled for the active context.
      */
-    private function isGenericPluginEnabled(string $pluginClassOrName, ?int $contextId = null): bool
+    private function isPluginEnabled(string $category, string $pluginClassOrName, ?int $contextId = null): bool
     {
         try {
-            $plugins = PluginRegistry::loadCategory('generic', true, $contextId);
+            $plugins = PluginRegistry::loadCategory($category, true, $contextId);
             $needle = strtolower($pluginClassOrName);
             foreach ($plugins as $key => $plugin) {
                 if (!$plugin || !$plugin->getEnabled($contextId)) {

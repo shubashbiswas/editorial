@@ -3,7 +3,7 @@
  *
  * Editorial split-shell login page preserving OpenID, reCAPTCHA, and Altcha hooks/blocks.
  *}
-{include file="frontend/components/header.tpl" pageTitle="user.login" isFullWidth=true}
+{include file="frontend/components/header.tpl" pageTitle="user.login" isFullWidth=true hideSidebar=true}
 
 <div class="page page_login bg-paper sm:bg-paper-2/40 py-3 sm:py-8 lg:py-10">
 	<div class="editorial-wrap">

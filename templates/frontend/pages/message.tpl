@@ -3,7 +3,7 @@
  *
  * Editorial Tailwind v4 generic message page.
  *}
-{include file="frontend/components/header.tpl" isFullWidth=true}
+{include file="frontend/components/header.tpl" isFullWidth=true hideSidebar=true}
 
 <div class="page page_message bg-paper">
 	<div class="editorial-wrap py-6 sm:py-14 lg:py-20">

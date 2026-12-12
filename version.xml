@@ -4,8 +4,8 @@
 <version>
 	<application>editorial</application>
 	<type>plugins.themes</type>
-	<release>1.3.2.0</release>
-	<date>2026-12-11</date>
+	<release>1.4.0.0</release>
+	<date>2026-12-12</date>
 	<lazy-load>1</lazy-load>
 	<class>EditorialThemePlugin</class>
 </version>
