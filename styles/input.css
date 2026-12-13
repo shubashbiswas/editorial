@@ -2966,6 +2966,13 @@ body.editorial-archive-list-mode .obj_issue_summary a.cover {
   left: max(1rem, env(safe-area-inset-left));
 }
 
+/* Skip layout and paint for off-screen footer and sidebar band until scrolled near */
+.editorial-blocks-band,
+.editorial-footer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 320px;
+}
+
 /* Flush dark footer after full-bleed dark callout on homepage, contact, login & register */
 .pkp_page_index.pkp_op_index .editorial-footer,
 .pkp_page_about.pkp_op_contact .editorial-footer,

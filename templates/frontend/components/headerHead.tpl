@@ -11,6 +11,11 @@
 
 	<link rel="preconnect" href="https://fonts.googleapis.com">
 	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+	{if $editorialFontsUrl}
+		<link rel="preload" as="style" href="{$editorialFontsUrl|escape}">
+		<link rel="stylesheet" href="{$editorialFontsUrl|escape}" media="print" onload="this.media='all'">
+		<noscript><link rel="stylesheet" href="{$editorialFontsUrl|escape}"></noscript>
+	{/if}
 
 	{load_header context="frontend"}
 	{load_stylesheet context="frontend"}

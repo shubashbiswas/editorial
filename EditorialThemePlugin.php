@@ -241,14 +241,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'default' => '',
         ]);
 
-        // Load Google Fonts non-blockingly via <link> rather than CSS @import
-        $this->addStyle(
-            'editorial-fonts',
-            'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;0,6..72,700;1,6..72,400;1,6..72,500&family=IBM+Plex+Sans:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap',
-            ['baseUrl' => '']
-        );
-
-        // Load compiled Tailwind v4 stylesheet
+        // Load compiled Tailwind v4 stylesheet (Google Fonts are loaded non-blockingly in headerHead.tpl)
         $this->addStyle('editorial-tailwind', 'styles/dist/output.css');
 
         // Load FontAwesome for icons emitted by core/plugin templates
@@ -259,11 +252,9 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             ['baseUrl' => '']
         );
 
-        // Load jQuery for compatibility with core/plugin frontend scripts, plus vanilla theme script
+        // Load jQuery for compatibility with core/plugin frontend scripts (theme scripts are deferred in footer.tpl)
         $min = Config::getVar('general', 'enable_minified') ? '.min' : '';
         $this->addScript('jQuery', $request->getBaseUrl() . '/js/build/jquery/jquery' . $min . '.js', ['baseUrl' => '']);
-        $this->addScript('editorial-js', 'js/main.js');
-        $this->addScript('editorial-webmcp', 'js/webmcp.js');
 
         // Register navigation menu areas
         $this->addMenuArea(['primary', 'user']);
@@ -311,7 +302,14 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         $indexingItems = $this->parseIndexingItems($request, $context, $hasPln);
         $countries = $this->getCountryMap();
 
+        $appVersion = PKPSessionGuard::isSessionDisable()
+            ? ''
+            : (string) (Application::get()->getCurrentVersion()?->getVersionString() ?? '');
+
         $data = [
+            'editorialThemePath' => $this->getPluginPath(),
+            'editorialAssetVersion' => $appVersion,
+            'editorialFontsUrl' => 'https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..500&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap',
             'editorialPalette' => $palette,
             'editorialColorMode' => $colorMode,
             'editorialSidebarPlacement' => $sidebarPlacement,

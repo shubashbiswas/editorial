@@ -98,8 +98,8 @@
 			</div>
 		</div>
 
-		{* Sticky Glassmorphic Masthead *}
-		<header class="editorial-masthead sticky top-0 z-40 border-b border-rule bg-paper/92 backdrop-blur-md" id="headerNavigationContainer" role="banner">
+		{* Sticky Masthead (solid on mobile to avoid blur compositing overhead, glassmorphic on desktop) *}
+		<header class="editorial-masthead sticky top-0 z-40 border-b border-rule bg-paper lg:bg-paper/92 lg:backdrop-blur-md" id="headerNavigationContainer" role="banner">
 			<div class="editorial-header-wrap grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 py-2.5 sm:gap-4 sm:py-3.5 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
 
 				{* Left: Brand / Logo Lockup *}
@@ -133,7 +133,7 @@
 
 					<a href="{$homeUrl}" class="group flex min-w-0 items-center gap-3.5" data-editorial-home-link>
 						{if $displayPageHeaderLogo}
-							<img class="h-10 w-auto max-w-[200px] shrink-0 object-contain" src="{$publicFilesDir}/{$displayPageHeaderLogo.uploadName|escape:"url"}" width="{$displayPageHeaderLogo.width|escape}" height="{$displayPageHeaderLogo.height|escape}" alt="{$displayPageHeaderLogo.altText|default:$brandTitle|escape}" />
+							<img loading="eager" fetchpriority="high" decoding="async" class="h-10 w-auto max-w-[200px] shrink-0 object-contain" src="{$publicFilesDir}/{$displayPageHeaderLogo.uploadName|escape:"url"}" width="{$displayPageHeaderLogo.width|escape}" height="{$displayPageHeaderLogo.height|escape}" alt="{$displayPageHeaderLogo.altText|default:$brandTitle|escape}" />
 						{else}
 							<div class="editorial-mono-mark shrink-0" aria-hidden="true">
 								{$brandTitle|substr:0:1|upper|escape}
@@ -227,7 +227,7 @@
 				<div class="flex items-center justify-between border-b border-rule pb-4">
 					<a href="{$homeUrl}" class="flex min-w-0 items-center gap-3">
 						{if $displayPageHeaderLogo}
-							<img class="h-8 w-auto max-w-[160px] shrink-0 object-contain" src="{$publicFilesDir}/{$displayPageHeaderLogo.uploadName|escape:"url"}" width="{$displayPageHeaderLogo.width|escape}" height="{$displayPageHeaderLogo.height|escape}" alt="{$displayPageHeaderLogo.altText|default:$brandTitle|escape}" />
+							<img loading="lazy" decoding="async" class="h-8 w-auto max-w-[160px] shrink-0 object-contain" src="{$publicFilesDir}/{$displayPageHeaderLogo.uploadName|escape:"url"}" width="{$displayPageHeaderLogo.width|escape}" height="{$displayPageHeaderLogo.height|escape}" alt="{$displayPageHeaderLogo.altText|default:$brandTitle|escape}" />
 						{else}
 							<span class="font-mono text-xs uppercase tracking-[0.14em] text-ink-3 truncate">
 								{$brandTitle}

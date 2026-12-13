@@ -279,7 +279,7 @@
 					</div>
 
 					<a href="{url page="about" op="aboutThisPublishingSystem"}" class="inline-flex items-center rounded-lg bg-paper/10 px-3 py-2 hover:bg-paper/15 transition-colors">
-						<img class="h-7 sm:h-8 w-auto brightness-0 invert" alt="{translate|escape key="about.aboutThisPublishingSystem"}" src="{$baseUrl}/{$brandImage}">
+						<img loading="lazy" decoding="async" class="h-7 sm:h-8 w-auto brightness-0 invert" alt="{translate|escape key="about.aboutThisPublishingSystem"}" src="{$baseUrl}/{$brandImage}">
 					</a>
 				</div>
 			</div>
@@ -292,7 +292,7 @@
 		data-editorial-back-to-top
 		aria-label="{translate|escape key="plugins.themes.editorial.backToTop"}"
 		title="{translate|escape key="plugins.themes.editorial.backToTop"}"
-		class="editorial-back-to-top hidden fixed bottom-5 right-5 z-35 inline-flex h-11 w-11 items-center justify-center rounded-full border border-rule-2 bg-paper/95 text-ink shadow-md backdrop-blur-sm hover:border-accent hover:bg-accent hover:text-paper transition-colors cursor-pointer"
+		class="editorial-back-to-top hidden fixed bottom-5 right-5 z-35 inline-flex h-11 w-11 items-center justify-center rounded-full border border-rule-2 bg-paper lg:bg-paper/95 text-ink shadow-md lg:backdrop-blur-sm hover:border-accent hover:bg-accent hover:text-paper transition-colors cursor-pointer"
 	>
 		<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 			<path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="square"/>
@@ -303,6 +303,12 @@
 		<script type="application/json" id="editorialWebMcpData">{$editorialWebMcpJson}</script>
 	{/if}
 	{load_script context="frontend"}
+	{if $editorialThemePath}
+		<script defer src="{$baseUrl}/{$editorialThemePath}/js/main.js{if $editorialAssetVersion}?v={$editorialAssetVersion|escape:"url"}{/if}"></script>
+		{if $editorialWebMcpJson}
+			<script defer src="{$baseUrl}/{$editorialThemePath}/js/webmcp.js{if $editorialAssetVersion}?v={$editorialAssetVersion|escape:"url"}{/if}"></script>
+		{/if}
+	{/if}
 	{call_hook name="Templates::Common::Footer::PageFooter"}
 </body>
 </html>

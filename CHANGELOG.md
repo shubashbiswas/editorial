@@ -4,6 +4,17 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.4.1] - 2026-12-13
+
+### Changed
+- **Mobile & Frontend Performance Optimizations**:
+  - Loaded Google Fonts non-blockingly via `preload` + `media="print" onload="this.media='all'"` (with `<noscript>` fallback) in `templates/frontend/components/headerHead.tpl` instead of render-blocking `addStyle()` in `EditorialThemePlugin.php`, and trimmed unused font weights (`IBM Plex Sans:300`, `IBM Plex Mono:600`, `Newsreader` italic `500`).
+  - Deferred `js/main.js` and `js/webmcp.js` in `templates/frontend/components/footer.tpl`, and only load `js/webmcp.js` when `$editorialWebMcpJson` is present.
+  - Scoped masthead and back-to-top `backdrop-blur-*` to desktop (`lg:`) with solid `bg-paper` on mobile (`< 1024px`) in `header.tpl` and `footer.tpl` to avoid per-frame blur compositing overhead during mobile scrolling.
+  - Added `loading="eager" fetchpriority="high" decoding="async"` to the masthead logo in `header.tpl` (preventing `FrontEndCachePlugin` from converting it to `loading="lazy"`), and `loading="lazy" decoding="async"` to the hidden mobile drawer logo and footer OJS badge.
+  - Added `content-visibility: auto; contain-intrinsic-size: auto 320px;` on `.editorial-blocks-band` and `.editorial-footer` in `styles/input.css`, and rebuilt `styles/dist/output.css`.
+  - Cached header height in `syncStickyHeaderHeight()` and `requestAnimationFrame`-throttled scroll handlers (`bindScrollSpy`, `updateProgress`, `toggleBackToTop`) in `js/main.js`.
+
 ## [1.4.0] - 2026-12-12
 
 ### Added

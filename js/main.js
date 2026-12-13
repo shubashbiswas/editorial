@@ -305,10 +305,12 @@
 
   // ── 4. Sticky Header Offset, Shared Auto-TOC & Scroll Spy ────
   const masthead = document.getElementById('headerNavigationContainer');
+  let lastHeaderHeight = 0;
   const syncStickyHeaderHeight = () => {
     if (!masthead) return;
     const h = Math.ceil(masthead.getBoundingClientRect().height);
-    if (h > 0) {
+    if (h > 0 && h !== lastHeaderHeight) {
+      lastHeaderHeight = h;
       document.documentElement.style.setProperty('--editorial-header-h', `${h}px`);
     }
   };
@@ -320,8 +322,10 @@
 
   const bindScrollSpy = (entries) => {
     if (!entries.length) return;
+    let rafPending = false;
     const updateActive = () => {
-      const offset = masthead ? masthead.getBoundingClientRect().height + 64 : 140;
+      rafPending = false;
+      const offset = (lastHeaderHeight || (masthead ? masthead.getBoundingClientRect().height : 76)) + 64;
       let current = entries[0];
       for (const entry of entries) {
         if (entry.heading.getBoundingClientRect().top <= offset) {
@@ -330,7 +334,12 @@
       }
       entries.forEach(({ link }) => link.classList.toggle('is-on', link === current?.link));
     };
-    window.addEventListener('scroll', updateActive, { passive: true });
+    const onScroll = () => {
+      if (rafPending) return;
+      rafPending = true;
+      requestAnimationFrame(updateActive);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
     updateActive();
   };
 
@@ -384,13 +393,20 @@
     buildToc(artContent, artTocList, 'h2.editorial-toc-heading, h2.label');
   }
   if (artBar && artContent) {
+    let progressRaf = false;
     const updateProgress = () => {
+      progressRaf = false;
       const rect = artContent.getBoundingClientRect();
       const total = Math.max(1, artContent.offsetHeight - window.innerHeight * 0.6);
       const passed = Math.min(total, Math.max(0, -rect.top + 120));
       artBar.style.width = `${Math.round((passed / total) * 100)}%`;
     };
-    window.addEventListener('scroll', updateProgress, { passive: true });
+    const onProgressScroll = () => {
+      if (progressRaf) return;
+      progressRaf = true;
+      requestAnimationFrame(updateProgress);
+    };
+    window.addEventListener('scroll', onProgressScroll, { passive: true });
     updateProgress();
   }
 
@@ -680,10 +696,17 @@
 
   const backToTopBtn = document.querySelector('[data-editorial-back-to-top]');
   if (backToTopBtn) {
+    let backToTopRaf = false;
     const toggleBackToTop = () => {
+      backToTopRaf = false;
       backToTopBtn.classList.toggle('hidden', window.scrollY < 420);
     };
-    window.addEventListener('scroll', toggleBackToTop, { passive: true });
+    const onBackToTopScroll = () => {
+      if (backToTopRaf) return;
+      backToTopRaf = true;
+      requestAnimationFrame(toggleBackToTop);
+    };
+    window.addEventListener('scroll', onBackToTopScroll, { passive: true });
     toggleBackToTop();
     backToTopBtn.addEventListener('click', () => {
       const behavior = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
