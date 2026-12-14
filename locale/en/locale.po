@@ -623,6 +623,15 @@ msgstr "Both Header Drawer & Pre-Footer Grid"
 msgid "plugins.themes.editorial.option.sidebarPlacement.none"
 msgstr "Hide Block Plugins on Theme Pages"
 
+msgid "plugins.themes.editorial.option.hideSidebarMobile.label"
+msgstr "Mobile Sidebar Visibility"
+
+msgid "plugins.themes.editorial.option.hideSidebarMobile.description"
+msgstr "Hides the header sidebar drawer button, drawer panel, and sidebar block area on mobile and tablet screens (below 1024px) to keep the mobile masthead compact."
+
+msgid "plugins.themes.editorial.option.hideSidebarMobile.option"
+msgstr "Hide sidebar blocks and drawer toggle on mobile view"
+
 msgid "plugins.themes.editorial.issue.filterLabel"
 msgstr "Filter articles in this issue"
 

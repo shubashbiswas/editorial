@@ -100,7 +100,7 @@
 
 		{* Sticky Masthead (solid on mobile to avoid blur compositing overhead, glassmorphic on desktop) *}
 		<header class="editorial-masthead sticky top-0 z-40 border-b border-rule bg-paper lg:bg-paper/92 lg:backdrop-blur-md" id="headerNavigationContainer" role="banner">
-			<div class="editorial-header-wrap grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2.5 py-2.5 sm:gap-4 sm:py-3.5 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
+			<div class="editorial-header-wrap grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 py-2.5 sm:gap-4 sm:py-3.5 lg:grid-cols-[auto_1fr_auto] lg:gap-8">
 
 				{* Left: Brand / Logo Lockup *}
 				<div class="flex min-w-0 items-center">
@@ -131,9 +131,9 @@
 					{/capture}
 					{assign var="brandTitle" value=$brandTitle|trim}
 
-					<a href="{$homeUrl}" class="group flex min-w-0 items-center gap-3.5" data-editorial-home-link>
+					<a href="{$homeUrl}" class="group flex min-w-0 max-w-full items-center gap-3.5" data-editorial-home-link>
 						{if $displayPageHeaderLogo}
-							<img loading="eager" fetchpriority="high" decoding="async" class="h-10 w-auto max-w-[200px] shrink-0 object-contain" src="{$publicFilesDir}/{$displayPageHeaderLogo.uploadName|escape:"url"}" width="{$displayPageHeaderLogo.width|escape}" height="{$displayPageHeaderLogo.height|escape}" alt="{$displayPageHeaderLogo.altText|default:$brandTitle|escape}" />
+							<img loading="eager" fetchpriority="high" decoding="async" class="max-h-8 sm:max-h-10 h-auto w-auto max-w-full sm:max-w-[200px] object-contain object-left" src="{$publicFilesDir}/{$displayPageHeaderLogo.uploadName|escape:"url"}" width="{$displayPageHeaderLogo.width|escape}" height="{$displayPageHeaderLogo.height|escape}" alt="{$displayPageHeaderLogo.altText|default:$brandTitle|escape}" />
 						{else}
 							<div class="editorial-mono-mark shrink-0" aria-hidden="true">
 								{$brandTitle|substr:0:1|upper|escape}
@@ -159,7 +159,7 @@
 				</nav>
 
 				{* Right: Masthead Actions (Search, Color Mode, Mobile Menu, Submit CTA) *}
-				<div class="mast-actions flex shrink-0 items-center gap-2 sm:gap-2.5">
+				<div class="mast-actions flex shrink-0 items-center gap-1.5 sm:gap-2.5">
 					<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="search"}" data-editorial-search-trigger class="editorial-icon-btn" aria-label="{translate|escape key="common.search"}" title="{translate|escape key="common.search"} (Ctrl+K)">
 						<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 							<circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.4"/>
@@ -194,7 +194,7 @@
 							aria-controls="editorialSidebarDrawer"
 							aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}"
 							title="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}"
-							class="editorial-icon-btn"
+							class="editorial-icon-btn{if $editorialHideSidebarMobile} editorial-sidebar-mobile-hidden{/if}"
 						>
 							<svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
 								<rect x="2" y="2.5" width="12" height="11" rx="1.5" stroke="currentColor" stroke-width="1.35"/>
@@ -225,9 +225,9 @@
 		<div id="editorialMobileMenu" data-editorial-mobile-nav class="fixed inset-0 z-70 hidden overflow-y-auto bg-paper p-4 sm:p-6 lg:hidden" role="dialog" aria-modal="true" aria-label="{translate|escape key="common.navigation.site"}">
 			<div class="mx-auto flex max-w-lg flex-col gap-4 pb-8 sm:gap-6 sm:pb-10">
 				<div class="flex items-center justify-between border-b border-rule pb-4">
-					<a href="{$homeUrl}" class="flex min-w-0 items-center gap-3">
+					<a href="{$homeUrl}" class="flex min-w-0 max-w-full items-center gap-3">
 						{if $displayPageHeaderLogo}
-							<img loading="lazy" decoding="async" class="h-8 w-auto max-w-[160px] shrink-0 object-contain" src="{$publicFilesDir}/{$displayPageHeaderLogo.uploadName|escape:"url"}" width="{$displayPageHeaderLogo.width|escape}" height="{$displayPageHeaderLogo.height|escape}" alt="{$displayPageHeaderLogo.altText|default:$brandTitle|escape}" />
+							<img loading="lazy" decoding="async" class="max-h-8 h-auto w-auto max-w-[160px] object-contain object-left" src="{$publicFilesDir}/{$displayPageHeaderLogo.uploadName|escape:"url"}" width="{$displayPageHeaderLogo.width|escape}" height="{$displayPageHeaderLogo.height|escape}" alt="{$displayPageHeaderLogo.altText|default:$brandTitle|escape}" />
 						{else}
 							<span class="font-mono text-xs uppercase tracking-[0.14em] text-ink-3 truncate">
 								{$brandTitle}
@@ -311,7 +311,7 @@
 		</div>
 
 		{if $editorialShowSidebarDrawer}
-			<div id="editorialSidebarDrawer" data-editorial-sidebar-drawer class="editorial-sidebar-drawer hidden" role="dialog" aria-modal="true" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
+			<div id="editorialSidebarDrawer" data-editorial-sidebar-drawer class="editorial-sidebar-drawer hidden{if $editorialHideSidebarMobile} editorial-sidebar-mobile-hidden{/if}" role="dialog" aria-modal="true" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
 				<div class="editorial-sidebar-backdrop" data-editorial-sidebar-close></div>
 				<aside class="editorial-sidebar-panel" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
 					<div class="flex items-center justify-between border-b border-rule pb-4 mb-5">

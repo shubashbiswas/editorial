@@ -212,6 +212,18 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'default' => 'band',
         ]);
 
+        $this->addOption('hideSidebarMobile', 'FieldOptions', [
+            'label' => __('plugins.themes.editorial.option.hideSidebarMobile.label'),
+            'description' => __('plugins.themes.editorial.option.hideSidebarMobile.description'),
+            'options' => [
+                [
+                    'value' => true,
+                    'label' => __('plugins.themes.editorial.option.hideSidebarMobile.option'),
+                ],
+            ],
+            'default' => false,
+        ]);
+
         $this->addOption('showEditorialMetrics', 'FieldOptions', [
             'label' => __('plugins.themes.editorial.option.showEditorialMetrics.label'),
             'options' => [
@@ -315,6 +327,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'editorialPalette' => $palette,
             'editorialColorMode' => $colorMode,
             'editorialSidebarPlacement' => $sidebarPlacement,
+            'editorialHideSidebarMobile' => (bool) $this->getOption('hideSidebarMobile'),
             'editorialHeroHeadline' => trim((string) $this->getOption('heroHeadline')),
             'editorialShowStatsStrip' => (bool) $this->getOption('showStatsStrip'),
             'editorialShowPolicySummary' => $this->getOption('showPolicySummary') !== false,

@@ -13,7 +13,7 @@
 			{/if}
 			{if empty($isFullWidth) && empty($editorialIsFullWidth) && empty($editorialHideSidebar)}
 				{if $editorialSidebarCode|trim}
-					<aside class="pkp_structure_sidebar left" role="complementary" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
+					<aside class="pkp_structure_sidebar left{if $editorialHideSidebarMobile} editorial-sidebar-mobile-hidden{/if}" role="complementary" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
 						{$editorialSidebarCode}
 					</aside>
 				{/if}
@@ -23,7 +23,7 @@
 		{if (!empty($isFullWidth) || !empty($editorialIsFullWidth)) && empty($editorialHideSidebar) && ($editorialPlacement === 'band' || $editorialPlacement === 'both')}
 			{if $editorialSidebarCode|trim}
 				{assign var="editorialHasFullWidthBlocks" value=true}
-				<aside class="editorial-blocks-band border-t border-rule bg-paper-2/45 py-8 sm:py-12" role="complementary" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
+				<aside class="editorial-blocks-band{if $editorialHideSidebarMobile} editorial-sidebar-mobile-hidden{/if} border-t border-rule bg-paper-2/45 py-8 sm:py-12" role="complementary" aria-label="{translate|escape key="plugins.themes.editorial.sidebarBlocks"}">
 					<div class="editorial-wrap">
 						<div class="pkp_structure_sidebar editorial-blocks-grid">
 							{$editorialSidebarCode}
@@ -33,7 +33,7 @@
 			{/if}
 		{/if}
 
-		<footer class="editorial-footer{if !$editorialHasFullWidthBlocks} mt-8 sm:mt-14{/if} bg-ink text-paper/85" role="contentinfo">
+		<footer class="editorial-footer{if !$editorialHasFullWidthBlocks} mt-8 sm:mt-14{elseif $editorialHideSidebarMobile} mt-8 lg:mt-0{/if} bg-ink text-paper/85" role="contentinfo">
 			<a id="pkp_content_footer"></a>
 
 			<div class="editorial-wrap pt-7 pb-16 sm:pt-14 sm:pb-8">
@@ -260,7 +260,7 @@
 					{/if}
 
 					<div class="leading-relaxed text-paper/65">
-						&copy; {$smarty.now|date_format:"%Y"} &middot;
+						&copy; {$smarty.now|date_format:"Y"} &middot;
 						{if $currentContext}
 							{$currentContext->getLocalizedName()|escape}
 						{else}
@@ -279,7 +279,7 @@
 					</div>
 
 					<a href="{url page="about" op="aboutThisPublishingSystem"}" class="inline-flex items-center rounded-lg bg-paper/10 px-3 py-2 hover:bg-paper/15 transition-colors">
-						<img loading="lazy" decoding="async" class="h-7 sm:h-8 w-auto brightness-0 invert" alt="{translate|escape key="about.aboutThisPublishingSystem"}" src="{$baseUrl}/{$brandImage}">
+						<img loading="lazy" decoding="async" width="300" height="195" class="h-7 sm:h-8 w-auto brightness-0 invert" alt="{translate|escape key="about.aboutThisPublishingSystem"}" src="{$baseUrl}/{$brandImage}">
 					</a>
 				</div>
 			</div>
@@ -302,7 +302,8 @@
 	{if $editorialWebMcpJson}
 		<script type="application/json" id="editorialWebMcpData">{$editorialWebMcpJson}</script>
 	{/if}
-	{load_script context="frontend"}
+	{capture assign="editorialFrontendScripts"}{load_script context="frontend"}{/capture}
+	{$editorialFrontendScripts|replace:'<script src="https://cdn.plu.mx/':'<script defer src="https://cdn.plu.mx/'|replace:'<script src="https://badge.dimensions.ai/':'<script defer src="https://badge.dimensions.ai/'|replace:'<script src="https://d1bxh8uas1mnw7.cloudfront.net/':'<script defer src="https://d1bxh8uas1mnw7.cloudfront.net/'}
 	{if $editorialThemePath}
 		<script defer src="{$baseUrl}/{$editorialThemePath}/js/main.js{if $editorialAssetVersion}?v={$editorialAssetVersion|escape:"url"}{/if}"></script>
 		{if $editorialWebMcpJson}

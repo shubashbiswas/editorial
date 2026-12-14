@@ -556,6 +556,12 @@
   }
 }
 
+@media (max-width: 1023px) {
+  .editorial-sidebar-mobile-hidden {
+    display: none !important;
+  }
+}
+
 .editorial-icon-btn:hover,
 .editorial-icon-btn:focus-visible {
   color: var(--ink);

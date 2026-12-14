@@ -4,6 +4,22 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.6.1] - 2026-12-14
+
+### Added
+- **Mobile Sidebar Visibility Option (`EditorialThemePlugin.php`, `locale/en/locale.po`, `styles/input.css`, `header.tpl`, `footer.tpl`)**:
+  - Added the `hideSidebarMobile` Theme Setting (`Hide sidebar blocks and drawer toggle on mobile view`) and `.editorial-sidebar-mobile-hidden` media query (`max-width: 1023px`) to hide the header sidebar drawer button, drawer panel, and sidebar block bands on mobile and tablet viewports.
+
+### Changed
+- **Mobile Masthead & Footer Layout (`header.tpl`, `footer.tpl`)**:
+  - Refined responsive masthead logo sizing (`max-h-8 sm:max-h-10`, `max-w-full sm:max-w-[200px]`, `object-left`) and tightened mobile action button spacing (`gap-1.5 sm:gap-2.5`).
+  - Adjusted footer top spacing (`mt-8 lg:mt-0`) when `hideSidebarMobile` hides pre-footer blocks on mobile.
+  - Added explicit `width="300" height="195"` attributes to the OJS footer badge image and deferred third-party badge scripts (`cdn.plu.mx`, `badge.dimensions.ai`, `d1bxh8uas1mnw7.cloudfront.net`) loaded via `{load_script context="frontend"}`.
+
+### Fixed
+- **Footer Copyright Year Formatting (`footer.tpl`)**:
+  - Updated `$smarty.now|date_format:"%Y"` to `date_format:"Y"` for OJS 3.5+ Smarty compatibility.
+
 ## [1.6.0] - 2026-12-14
 
 ### Added
