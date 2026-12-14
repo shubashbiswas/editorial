@@ -36,6 +36,16 @@
 							e-ISSN {$currentJournal->getData('onlineIssn')|escape}
 						</span>
 					{/if}
+					{if $currentJournal->getData('licenseUrl') && $currentJournal->getData('licenseUrl')|strstr:"creativecommons.org/licenses/by/"}
+						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="open-access-licensing"}" class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] text-ink-2 hover:border-accent hover:text-accent-deep transition-colors">
+							CC BY 4.0
+						</a>
+					{/if}
+					{if $editorialJournalMetrics && $editorialJournalMetrics.avgDaysToPublish !== null}
+						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="peer-review-policy"}" class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] text-ink-2 hover:border-accent hover:text-accent-deep transition-colors">
+							{translate key="plugins.themes.editorial.article.avgTurnaroundBadge" days=$editorialJournalMetrics.avgDaysToPublish}
+						</a>
+					{/if}
 					{if $issue}
 						<span class="font-mono text-xs uppercase tracking-wider text-ink-3 sm:ml-2">
 							{$issue->getIssueIdentification()|escape}

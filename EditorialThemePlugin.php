@@ -368,6 +368,13 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 );
                 $data['editorialTotalIssues'] = $stats['issues'];
                 $data['editorialTotalArticles'] = $stats['articles'];
+                if ((bool) $this->getOption('showEditorialMetrics') && !$hasPfl) {
+                    $data['editorialJournalMetrics'] = $this->rememberCached(
+                        "editorial_theme_metrics_{$contextId}",
+                        300,
+                        fn (): array => $this->computeEditorialMetrics($contextId)
+                    );
+                }
             } elseif ($template === 'frontend/pages/about.tpl' && (bool) $this->getOption('showEditorialMetrics') && !$hasPfl) {
                 $data['editorialJournalMetrics'] = $this->rememberCached(
                     "editorial_theme_metrics_{$contextId}",
@@ -842,6 +849,9 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         $apaParts[] = rtrim($venue, '.') . '.';
         $apaParts[] = $doiUrl !== '' ? $doiUrl : $articleUrl;
 
+        $abstractPlain = trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode((string) $publication->getLocalizedData('abstract'), ENT_QUOTES | ENT_HTML5, 'UTF-8'))) ?? '');
+        $abstractWordCount = $abstractPlain !== '' ? str_word_count($abstractPlain) : 0;
+
         return [
             'editorialArticleTimeline' => [
                 'submitted' => $validSubmitted,
@@ -857,6 +867,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 'rights' => trim((string) $publication->getLocalizedData('rights')),
                 'source' => trim((string) $publication->getLocalizedData('source')),
                 'type' => trim((string) $publication->getLocalizedData('type')),
+                'abstractWordCount' => $abstractWordCount,
                 'referenceCount' => $parsedCount,
                 'hasCompetingInterests' => $hasCompetingInterests,
             ],
@@ -1542,30 +1553,97 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             $overview['indexing'] = $indexingLabels;
         }
 
+        $articlePayload = null;
         if ($template === 'frontend/pages/article.tpl') {
             $article = $templateMgr->getTemplateVars('article');
             $publication = $templateMgr->getTemplateVars('publication');
+            $issue = $templateMgr->getTemplateVars('issue');
+            $section = $templateMgr->getTemplateVars('section');
             if (
                 $article instanceof Submission
                 && $publication instanceof Publication
                 && $publication->getData('status') === PKPSubmission::STATUS_PUBLISHED
             ) {
+                $articleViewUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'article', 'view', [$article->getBestId()]);
+                $doi = trim((string) ($publication->getDoi() ?? ''));
+                $doiObject = $publication->getData('doiObject') ?: $article->getCurrentPublication()?->getData('doiObject');
+                $doiUrl = $doiObject ? trim((string) $doiObject->getData('resolvingUrl')) : ($doi !== '' ? 'https://doi.org/' . $doi : '');
+                $timeline = (array) ($data['editorialArticleTimeline'] ?? []);
+                $artMeta = (array) ($data['editorialArticleMeta'] ?? []);
+                $authorMetaMap = (array) ($data['editorialAuthorMeta'] ?? []);
+
                 $overview['currentArticle'] = array_filter([
                     'title' => trim((string) $publication->getLocalizedFullTitle(null, 'text')),
                     'authors' => trim((string) $publication->getShortAuthorString()),
                     'datePublished' => trim((string) ($publication->getData('datePublished') ?? '')),
-                    'doi' => trim((string) ($publication->getDoi() ?? '')),
-                    'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'article', 'view', [$article->getBestId()]),
+                    'doi' => $doi,
+                    'url' => $articleViewUrl,
                 ], static fn ($value): bool => $value !== '');
+
+                $articleAuthors = [];
+                foreach (($publication->getData('authors') ?? []) as $author) {
+                    $aId = (int) $author->getId();
+                    $affs = [];
+                    foreach (($author->getAffiliations() ?? []) as $aff) {
+                        $affName = trim((string) $aff->getLocalizedName());
+                        if ($affName !== '') {
+                            $affs[] = $affName;
+                        }
+                    }
+                    $articleAuthors[] = array_filter([
+                        'name' => trim((string) $author->getFullName()),
+                        'orcid' => trim((string) $author->getData('orcid')),
+                        'affiliations' => $affs,
+                        'isCorresponding' => !empty($authorMetaMap[$aId]['isCorresponding']),
+                    ], static fn ($v): bool => $v !== '' && $v !== [] && $v !== false);
+                }
+
+                $keywordList = $this->extractPublicationKeywords($publication);
+
+                $galleyLinks = [];
+                foreach (($publication->getData('galleys') ?? []) as $galley) {
+                    $galleyLinks[] = [
+                        'label' => trim((string) $galley->getGalleyLabel()),
+                        'url' => $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'article', 'view', [$article->getBestId(), $galley->getBestGalleyId()]),
+                    ];
+                }
+
+                $abstractText = trim(preg_replace('/\s+/u', ' ', strip_tags(html_entity_decode((string) $publication->getLocalizedData('abstract'), ENT_QUOTES | ENT_HTML5, 'UTF-8'))) ?? '');
+                $articlePayload = array_filter([
+                    'title' => trim((string) $publication->getLocalizedFullTitle(null, 'text')),
+                    'subtitle' => trim((string) $publication->getLocalizedSubtitle(null, 'text')),
+                    'journal' => $journalName,
+                    'journalAcronym' => $acronym,
+                    'url' => $articleViewUrl,
+                    'doi' => $doi,
+                    'doiUrl' => $doiUrl,
+                    'section' => $section ? trim((string) $section->getLocalizedTitle()) : '',
+                    'issue' => $issue ? trim((string) $issue->getIssueIdentification()) : '',
+                    'pages' => trim((string) ($publication->getData('pages') ?? '')),
+                    'dateSubmitted' => trim((string) ($timeline['submitted'] ?? '')),
+                    'dateAccepted' => trim((string) ($timeline['accepted'] ?? '')),
+                    'datePublished' => trim((string) ($timeline['published'] ?? '')),
+                    'abstract' => $abstractText,
+                    'keywords' => $keywordList,
+                    'authors' => $articleAuthors,
+                    'galleys' => $galleyLinks,
+                    'licenseUrl' => trim((string) ($publication->getData('licenseUrl') ?: ($policy['licenseUrl'] ?? ''))),
+                    'referenceCount' => (int) ($artMeta['referenceCount'] ?? 0),
+                    'citation' => trim((string) ($data['editorialFallbackCitation']['formatted'] ?? '')),
+                ], static fn ($v): bool => $v !== '' && $v !== [] && $v !== 0);
             }
         }
 
         $recent = $noPublish ? [] : $formatArticleLinks((array) ($journalSummary['recentArticles'] ?? []));
 
-        return [
+        $payload = [
             'overview' => $overview,
             'recentPublications' => $recent,
         ];
+        if ($articlePayload !== null) {
+            $payload['article'] = $articlePayload;
+        }
+        return $payload;
     }
 
     /**
@@ -1756,7 +1834,41 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             if ($doi = $publication->getDoi()) {
                 $templateMgr->addHeader('editorialCitationDoi', '<meta name="citation_doi" content="' . htmlspecialchars((string) $doi) . '" />');
             }
+            $articleUrl = $request->getDispatcher()->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'article', 'view', [$article->getBestId()]);
+            $templateMgr->addHeader('editorialCitationAbstractUrl', '<meta name="citation_abstract_html_url" content="' . htmlspecialchars($articleUrl) . '" />');
+            if ($pubLocale = trim((string) $publication->getData('locale'))) {
+                $templateMgr->addHeader('editorialCitationLanguage', '<meta name="citation_language" content="' . htmlspecialchars(str_replace('_', '-', $pubLocale)) . '" />');
+            }
+            $kwTerms = $this->extractPublicationKeywords($publication);
+            if ($kwTerms) {
+                $templateMgr->addHeader('editorialCitationKeywords', '<meta name="citation_keywords" content="' . htmlspecialchars(implode('; ', $kwTerms)) . '" />');
+            }
+            foreach (($publication->getData('galleys') ?? []) as $galley) {
+                $gFile = $galley->getFile();
+                if ($gFile && $gFile->getData('mimetype') === 'application/pdf') {
+                    $pdfUrl = $request->getDispatcher()->url($request, PKPApplication::ROUTE_PAGE, $context->getPath(), 'article', 'download', [$article->getBestId(), $galley->getBestGalleyId()]);
+                    $templateMgr->addHeader('editorialCitationPdfUrl', '<meta name="citation_pdf_url" content="' . htmlspecialchars($pdfUrl) . '" />');
+                    break;
+                }
+            }
         }
+    }
+
+    /**
+     * Extract normalized localized keyword strings from a publication.
+     *
+     * @return string[]
+     */
+    private function extractPublicationKeywords(Publication $publication): array
+    {
+        $terms = [];
+        foreach (($publication->getLocalizedData('keywords') ?? []) as $kw) {
+            $name = is_array($kw) ? trim((string) ($kw['name'] ?? '')) : trim((string) $kw);
+            if ($name !== '') {
+                $terms[] = $name;
+            }
+        }
+        return $terms;
     }
 
     /**

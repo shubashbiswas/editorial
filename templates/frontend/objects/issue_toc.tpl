@@ -79,13 +79,69 @@
 		</aside>
 
 		{* Right Column: Sections & Numbered Articles *}
-		<div class="min-w-0 space-y-6 sm:space-y-10">
+		{assign var="totalIssueArticles" value=0}
+		{assign var="issueSectionCount" value=0}
+		{foreach from=$publishedSubmissions item=secCountItem}
+			{if $secCountItem.articles}
+				{assign var="issueSectionCount" value=$issueSectionCount+1}
+				{assign var="totalIssueArticles" value=$totalIssueArticles+$secCountItem.articles|@count}
+			{/if}
+		{/foreach}
+		<div class="min-w-0 space-y-6 sm:space-y-10" data-editorial-issue-toc>
+			{if $totalIssueArticles >= 4}
+				<div class="rounded-2xl border border-rule bg-paper-2/50 p-3.5 sm:p-4 space-y-3" data-editorial-issue-filter>
+					<div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+						<div class="relative flex-1 min-w-0">
+							<label for="editorialIssueFilterInput" class="pkp_screen_reader">{translate key="plugins.themes.editorial.issue.filterLabel"}</label>
+							<input
+								id="editorialIssueFilterInput"
+								type="search"
+								data-editorial-issue-filter-input
+								placeholder="{translate|escape key="plugins.themes.editorial.issue.filterPlaceholder"}"
+								class="w-full min-h-11 rounded-lg border border-rule-2 bg-paper px-3.5 py-2 text-base sm:text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+							>
+						</div>
+						<div class="flex items-center justify-between gap-3 sm:justify-end">
+							<span
+								class="font-mono text-xs text-ink-3 whitespace-nowrap"
+								data-editorial-issue-count
+								data-total="{$totalIssueArticles}"
+								data-template="{translate|escape key="plugins.themes.editorial.issue.filterCount"}"
+							>
+								{translate key="plugins.themes.editorial.papersCount" count=$totalIssueArticles total=$totalIssueArticles}
+							</span>
+							<button
+								type="button"
+								data-editorial-issue-clear
+								class="hidden min-h-11 items-center rounded-lg border border-rule-2 bg-paper px-3 font-mono text-xs uppercase tracking-wider text-ink-2 hover:border-ink hover:text-ink cursor-pointer"
+							>
+								{translate key="plugins.themes.editorial.issue.clearFilter"}
+							</button>
+						</div>
+					</div>
+					{if $issueSectionCount >= 2}
+						<nav class="flex flex-wrap gap-1.5 pt-0.5" aria-label="{translate|escape key="section.sections"}">
+							{foreach name=secJumps from=$publishedSubmissions item=secJump}
+								{if $secJump.articles && $secJump.title}
+									<a href="#issueSec-{$smarty.foreach.secJumps.iteration}" class="inline-flex min-h-9 items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] text-ink-2 hover:border-accent hover:text-accent-deep transition-colors">
+										{$secJump.title|escape}
+									</a>
+								{/if}
+							{/foreach}
+						</nav>
+					{/if}
+				</div>
+				<div class="hidden rounded-xl border border-rule bg-paper-2/40 p-5 text-sm text-ink-3" data-editorial-issue-empty>
+					{translate key="plugins.themes.editorial.issue.noMatchingPapers"}
+				</div>
+			{/if}
+
 			{assign var="runningArticleNumber" value=0}
 			{foreach name=sections from=$publishedSubmissions item=section}
 				{if $section.articles}
-					<div class="space-y-2">
+					<div class="space-y-2" data-editorial-issue-section>
 						{if $section.title}
-							<div class="flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-ink pb-2">
+							<div id="issueSec-{$smarty.foreach.sections.iteration}" class="editorial-scroll-target flex flex-wrap items-baseline justify-between gap-2 border-b-2 border-ink pb-2">
 								<{$heading} class="min-w-0 font-serif text-2xl font-medium text-ink">
 									{$section.title|escape}
 								</{$heading}>

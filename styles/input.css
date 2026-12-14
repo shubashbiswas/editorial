@@ -3364,6 +3364,11 @@ body:has(> .galley_view) {
   .entry_details .galleys,
   [data-editorial-cite-btn],
   [data-editorial-share-btn],
+  [data-editorial-print-btn],
+  [data-editorial-copy-value],
+  [data-editorial-copy-target],
+  [data-editorial-issue-filter],
+  [data-editorial-ref-filter],
   .editorial-copy-cite-btn {
     display: none !important;
   }

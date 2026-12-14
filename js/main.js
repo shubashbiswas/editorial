@@ -449,23 +449,34 @@
     });
   }
 
+  const copyToClipboard = async (text, onSuccess, fallbackPrompt) => {
+    const cleanText = String(text || '').trim();
+    if (!cleanText) return;
+    try {
+      await navigator.clipboard.writeText(cleanText);
+      if (typeof onSuccess === 'function') onSuccess();
+    } catch {
+      window.prompt(fallbackPrompt || 'Copy text:', cleanText);
+    }
+  };
+
+  const bindCopyTrigger = (btn, getText, labelTarget = btn) => {
+    if (!btn || !labelTarget) return;
+    const defaultLabel = btn.getAttribute('data-copy-label') || labelTarget.textContent || 'Copy';
+    const copiedLabel = btn.getAttribute('data-copied-label') || 'Copied';
+    btn.addEventListener('click', () => {
+      copyToClipboard(getText(), () => {
+        labelTarget.textContent = copiedLabel;
+        setTimeout(() => { labelTarget.textContent = defaultLabel; }, 2000);
+      }, defaultLabel);
+    });
+  };
+
   if (fallbackCiteBox) {
     const copyFallbackBtn = fallbackCiteBox.querySelector('[data-editorial-copy-fallback]');
     const fallbackTextEl = document.getElementById('editorialFallbackCitationText');
     if (copyFallbackBtn && fallbackTextEl) {
-      const defaultTxt = copyFallbackBtn.getAttribute('data-copy-label') || 'Copy citation';
-      const copiedTxt = copyFallbackBtn.getAttribute('data-copied-label') || 'Copied';
-      copyFallbackBtn.addEventListener('click', async () => {
-        const txt = (fallbackTextEl.textContent || '').replace(/\s+/g, ' ').trim();
-        if (!txt) return;
-        try {
-          await navigator.clipboard.writeText(txt);
-          copyFallbackBtn.textContent = copiedTxt;
-          setTimeout(() => { copyFallbackBtn.textContent = defaultTxt; }, 2000);
-        } catch {
-          window.prompt(defaultTxt, txt);
-        }
-      });
+      bindCopyTrigger(copyFallbackBtn, () => (fallbackTextEl.textContent || '').replace(/\s+/g, ' ').trim());
     }
 
     const cleanRis = (val) => String(val || '').replace(/[\r\n]+/g, ' ').trim();
@@ -541,22 +552,27 @@
   const shareBtn = document.querySelector('[data-editorial-share-btn]');
   if (shareBtn) {
     const labelEl = shareBtn.querySelector('[data-share-label]');
-    const defaultLabel = labelEl ? labelEl.textContent : shareBtn.textContent;
-    const copiedLabel = shareBtn.getAttribute('data-copied-label') || 'Copied';
-
-    shareBtn.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(window.location.href);
-        if (labelEl) labelEl.textContent = copiedLabel;
-        setTimeout(() => {
-          if (labelEl) labelEl.textContent = defaultLabel;
-        }, 2000);
-      } catch {
-        // Fallback if clipboard API unavailable
-        window.prompt('Copy article URL:', window.location.href);
-      }
-    });
+    if (labelEl && !shareBtn.hasAttribute('data-copy-label')) {
+      shareBtn.setAttribute('data-copy-label', labelEl.textContent || 'Share');
+    }
+    bindCopyTrigger(shareBtn, () => window.location.href, labelEl || shareBtn);
   }
+
+  document.querySelectorAll('[data-editorial-copy-value]').forEach((btn) => {
+    bindCopyTrigger(btn, () => btn.getAttribute('data-editorial-copy-value') || '');
+  });
+
+  document.querySelectorAll('[data-editorial-copy-target]').forEach((btn) => {
+    const selector = btn.getAttribute('data-editorial-copy-target');
+    const targetEl = selector ? document.querySelector(selector) : null;
+    if (targetEl) {
+      bindCopyTrigger(btn, () => (targetEl.textContent || '').replace(/\s+/g, ' ').trim());
+    }
+  });
+
+  document.querySelectorAll('[data-editorial-print-btn]').forEach((btn) => {
+    btn.addEventListener('click', () => window.print());
+  });
 
   // ── 6. Issue Archive Controls (Grid/List + Year filter) ───────
   const archiveControls = document.querySelector('[data-editorial-archive-controls]');
@@ -661,17 +677,9 @@
     copyBtn.type = 'button';
     copyBtn.className = 'editorial-copy-cite-btn';
     copyBtn.textContent = copyLabel;
-    copyBtn.addEventListener('click', async () => {
-      const citationText = (citationOut.textContent || '').replace(/\s+/g, ' ').trim();
-      if (!citationText) return;
-      try {
-        await navigator.clipboard.writeText(citationText);
-        copyBtn.textContent = copiedLabel;
-        setTimeout(() => { copyBtn.textContent = copyLabel; }, 2000);
-      } catch {
-        window.prompt(copyLabel, citationText);
-      }
-    });
+    copyBtn.setAttribute('data-copy-label', copyLabel);
+    copyBtn.setAttribute('data-copied-label', copiedLabel);
+    bindCopyTrigger(copyBtn, () => (citationOut.textContent || '').replace(/\s+/g, ' ').trim());
     citationOut.after(copyBtn);
   }
 
@@ -774,6 +782,83 @@
           card.classList.toggle('hidden', selected !== 'all' && cardJournal !== selected);
         });
       });
+    });
+  }
+
+  // ── 12. Issue TOC Live Filter & Reference List Filter ─────────
+  document.querySelectorAll('[data-editorial-issue-toc]').forEach((tocEl) => {
+    const inputEl = tocEl.querySelector('[data-editorial-issue-filter-input]');
+    if (!inputEl) return;
+    const clearBtn = tocEl.querySelector('[data-editorial-issue-clear]');
+    const countEl = tocEl.querySelector('[data-editorial-issue-count]');
+    const emptyEl = tocEl.querySelector('[data-editorial-issue-empty]');
+    const sections = Array.from(tocEl.querySelectorAll('[data-editorial-issue-section]'));
+    const articles = Array.from(tocEl.querySelectorAll('[data-editorial-issue-article]'));
+    const totalCount = Number(countEl?.getAttribute('data-total') || articles.length);
+    const countTpl = countEl?.getAttribute('data-template') || '{$visible} / {$total}';
+    const initialCountText = countEl ? countEl.textContent : '';
+
+    const applyIssueFilter = () => {
+      const q = inputEl.value.trim().toLowerCase();
+      let visibleCount = 0;
+
+      articles.forEach((article) => {
+        const hay = `${article.getAttribute('data-editorial-section') || ''} ${article.textContent || ''}`.toLowerCase();
+        const match = q === '' || hay.includes(q);
+        article.classList.toggle('hidden', !match);
+        if (match) visibleCount++;
+      });
+
+      sections.forEach((section) => {
+        const hasVisible = section.querySelector('[data-editorial-issue-article]:not(.hidden)') !== null;
+        section.classList.toggle('hidden', !hasVisible);
+      });
+
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', q === '');
+        clearBtn.classList.toggle('inline-flex', q !== '');
+      }
+      if (emptyEl) {
+        emptyEl.classList.toggle('hidden', visibleCount > 0);
+      }
+      if (countEl) {
+        countEl.textContent = q === ''
+          ? initialCountText
+          : countTpl.replace('{$visible}', String(visibleCount)).replace('{$total}', String(totalCount));
+      }
+    };
+
+    inputEl.addEventListener('input', applyIssueFilter);
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        inputEl.value = '';
+        applyIssueFilter();
+        inputEl.focus();
+      });
+    }
+  });
+
+  const refFilterInput = document.querySelector('[data-editorial-ref-filter-input]');
+  const refList = document.querySelector('[data-editorial-ref-list]');
+  if (refFilterInput && refList) {
+    const refItems = Array.from(refList.querySelectorAll(':scope > li'));
+    const refEmptyEl = document.querySelector('[data-editorial-ref-empty]');
+    const refCountEl = document.querySelector('[data-editorial-ref-count]');
+    const refTotal = Number(refCountEl?.getAttribute('data-total') || refItems.length);
+    const initialRefCountText = refCountEl ? refCountEl.textContent : '';
+
+    refFilterInput.addEventListener('input', () => {
+      const q = refFilterInput.value.trim().toLowerCase();
+      let shown = 0;
+      refItems.forEach((li) => {
+        const match = q === '' || (li.textContent || '').toLowerCase().includes(q);
+        li.classList.toggle('hidden', !match);
+        if (match) shown++;
+      });
+      if (refEmptyEl) refEmptyEl.classList.toggle('hidden', shown > 0);
+      if (refCountEl) {
+        refCountEl.textContent = q === '' ? initialRefCountText : `${shown} / ${refTotal}`;
+      }
     });
   }
 })();

@@ -145,6 +145,28 @@
       });
     }
 
+    const article = payload.article && typeof payload.article === 'object'
+      ? payload.article
+      : null;
+
+    if (article) {
+      registerSafeTool({
+        name: 'get_article_details',
+        description: 'Returns complete structured bibliographic metadata, authors, ORCID iDs, abstract, keywords, DOI, galleys, and suggested citation for the currently viewed article.',
+        inputSchema: {
+          type: 'object',
+          properties: {},
+          additionalProperties: false
+        },
+        annotations: {
+          readOnlyHint: true
+        },
+        execute: async function () {
+          return formatToolResult(article);
+        }
+      });
+    }
+
     toolsRegistered = true;
     return true;
   }

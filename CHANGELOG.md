@@ -4,6 +4,21 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.5.0] - 2026-12-13
+
+### Added
+- **Issue TOC Live Filter & Section Jump (`templates/frontend/objects/issue_toc.tpl`, `article_summary.tpl`, `js/main.js`)**:
+  - Added a real-time filter bar (`44px` touch height, `16px` mobile font-size) with live match counter, clear control, and smooth section jump chips when an issue contains 4 or more articles.
+- **Article Reader, Citation & Lookup Upgrades (`templates/frontend/objects/article_details.tpl`, `EditorialThemePlugin.php`, `js/main.js`)**:
+  - Added abstract word count + one-click **Copy Abstract**, one-click **Copy DOI**, and **Print** action (`@media print` layout) via a shared clipboard helper.
+  - Added live **Filter references** input with match counter on articles with 6+ parsed citations.
+  - Added outbound **Lookup & Indexing** links (`Crossref`, `OpenAlex`, `Google Scholar`, `Dimensions`) for DOI-assigned articles in the metadata rail.
+- **Expanded Highwire / Zotero Citation Fallback & Journal Discovery (`EditorialThemePlugin.php`, `indexJournal.tpl`)**:
+  - Emitted `citation_abstract_html_url`, `citation_language`, `citation_keywords`, and `citation_pdf_url` when `GoogleScholarPlugin` is disabled.
+  - Surfaced a clickable `CC BY 4.0` license pill and `Avg. {days} days to publish` badge (when `showEditorialMetrics` is enabled) in `indexJournal.tpl`.
+- **Article-Level WebMCP Tool (`get_article_details` in `js/webmcp.js` & `EditorialThemePlugin.php`)**:
+  - Registered read-only `get_article_details` exposing structured authors, ORCID iDs, affiliations, abstract, keywords, DOI, galleys, and suggested citation on article landing pages.
+
 ## [1.4.1] - 2026-12-13
 
 ### Changed

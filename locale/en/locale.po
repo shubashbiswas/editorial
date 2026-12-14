@@ -622,3 +622,44 @@ msgstr "Both Header Drawer & Pre-Footer Grid"
 
 msgid "plugins.themes.editorial.option.sidebarPlacement.none"
 msgstr "Hide Block Plugins on Theme Pages"
+
+msgid "plugins.themes.editorial.issue.filterLabel"
+msgstr "Filter articles in this issue"
+
+msgid "plugins.themes.editorial.issue.filterPlaceholder"
+msgstr "Filter papers by title, author, section, or DOI..."
+
+msgid "plugins.themes.editorial.issue.filterCount"
+msgstr "{$visible} of {$total} papers"
+
+msgid "plugins.themes.editorial.issue.clearFilter"
+msgstr "Clear"
+
+msgid "plugins.themes.editorial.issue.noMatchingPapers"
+msgstr "No articles in this issue match your filter."
+
+msgid "plugins.themes.editorial.article.wordsCount"
+msgid_plural "plugins.themes.editorial.article.wordsCountPlural"
+msgstr[0] "{$total} word"
+msgstr[1] "{$total} words"
+
+msgid "plugins.themes.editorial.article.copyAbstract"
+msgstr "Copy Abstract"
+
+msgid "plugins.themes.editorial.article.copyDoi"
+msgstr "Copy DOI"
+
+msgid "plugins.themes.editorial.article.print"
+msgstr "Print"
+
+msgid "plugins.themes.editorial.article.filterReferences"
+msgstr "Filter references by author, title, or year..."
+
+msgid "plugins.themes.editorial.article.noMatchingReferences"
+msgstr "No references match your filter."
+
+msgid "plugins.themes.editorial.article.indexingLookup"
+msgstr "Lookup & Indexing"
+
+msgid "plugins.themes.editorial.article.avgTurnaroundBadge"
+msgstr "Avg. {$days} days to publish"

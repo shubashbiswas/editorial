@@ -241,10 +241,28 @@
 				{* Abstract *}
 				{if $publication->getLocalizedData('abstract')}
 					<section class="item abstract space-y-4">
-						<h2 class="editorial-toc-heading label font-serif text-2xl font-medium text-ink border-b border-rule pb-2.5">
-							{translate key="article.abstract"}
-						</h2>
-						<div class="editorial-prose text-ink-2">
+						<div class="flex flex-wrap items-center justify-between gap-2 border-b border-rule pb-2.5">
+							<h2 class="editorial-toc-heading label font-serif text-2xl font-medium text-ink">
+								{translate key="article.abstract"}
+							</h2>
+							<div class="flex items-center gap-2.5">
+								{if $editorialArticleMeta && $editorialArticleMeta.abstractWordCount > 0}
+									<span class="font-mono text-xs text-ink-3">
+										{translate key="plugins.themes.editorial.article.wordsCount" count=$editorialArticleMeta.abstractWordCount total=$editorialArticleMeta.abstractWordCount}
+									</span>
+								{/if}
+								<button
+									type="button"
+									data-editorial-copy-target="#editorialAbstractBody"
+									data-copy-label="{translate|escape key="plugins.themes.editorial.article.copyAbstract"}"
+									data-copied-label="{translate|escape key="plugins.themes.editorial.copied"}"
+									class="inline-flex min-h-9 items-center rounded-md border border-rule-2 bg-paper-2 px-2.5 py-1 font-mono text-[11px] uppercase tracking-wider text-ink-2 hover:border-ink hover:text-ink cursor-pointer transition-colors"
+								>
+									{translate key="plugins.themes.editorial.article.copyAbstract"}
+								</button>
+							</div>
+						</div>
+						<div id="editorialAbstractBody" class="editorial-prose text-ink-2">
 							{$publication->getLocalizedData('abstract')|strip_unsafe_html}
 						</div>
 					</section>
@@ -425,14 +443,26 @@
 								{translate key="submission.citations"}
 							</h2>
 							{if $editorialArticleMeta && $editorialArticleMeta.referenceCount > 0}
-								<span class="font-mono text-xs text-ink-3">
+								<span class="font-mono text-xs text-ink-3" data-editorial-ref-count data-total="{$editorialArticleMeta.referenceCount}">
 									{translate key="plugins.themes.editorial.article.referencesCount" count=$editorialArticleMeta.referenceCount total=$editorialArticleMeta.referenceCount}
 								</span>
 							{/if}
 						</div>
+						{if count($parsedCitations) >= 6}
+							<div class="flex items-center gap-2" data-editorial-ref-filter>
+								<label for="editorialRefFilterInput" class="pkp_screen_reader">{translate key="plugins.themes.editorial.article.filterReferences"}</label>
+								<input
+									id="editorialRefFilterInput"
+									type="search"
+									data-editorial-ref-filter-input
+									placeholder="{translate|escape key="plugins.themes.editorial.article.filterReferences"}"
+									class="w-full min-h-11 rounded-lg border border-rule-2 bg-paper px-3.5 py-2 text-base sm:text-sm text-ink placeholder:text-ink-3 focus:border-accent focus:outline-none"
+								>
+							</div>
+						{/if}
 						<div class="value rounded-2xl border border-rule bg-paper-2/40 p-3.5 sm:p-6 text-sm leading-relaxed text-ink-2">
 							{if count($parsedCitations)}
-								<ol class="list-decimal pl-5 space-y-3">
+								<ol class="list-decimal pl-5 space-y-3" data-editorial-ref-list>
 									{foreach from=$parsedCitations item="parsedCitation"}
 										<li class="border-b border-rule/60 pb-2.5 last:border-b-0 last:pb-0 pl-1">
 											{$parsedCitation->getCitationWithLinks()|strip_unsafe_html}
@@ -440,6 +470,9 @@
 										</li>
 									{/foreach}
 								</ol>
+								<p class="hidden text-xs text-ink-3 pt-1" data-editorial-ref-empty>
+									{translate key="plugins.themes.editorial.article.noMatchingReferences"}
+								</p>
 							{else}
 								<div class="space-y-2">
 									{$publication->getData('citationsRaw')|escape|nl2br}
@@ -474,14 +507,17 @@
 							</div>
 						{/if}
 
-						<div class="grid grid-cols-1 min-[340px]:grid-cols-2 gap-2 pt-1">
-							<button type="button" data-editorial-cite-btn{if !$editorialHasCsl && $editorialFallbackCitation} aria-expanded="false" aria-controls="editorialFallbackCiteBox"{/if} class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-rule-2 bg-paper px-3 py-2.5 text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer">
+						<div class="grid grid-cols-1 min-[360px]:grid-cols-3 gap-2 pt-1">
+							<button type="button" data-editorial-cite-btn{if !$editorialHasCsl && $editorialFallbackCitation} aria-expanded="false" aria-controls="editorialFallbackCiteBox"{/if} class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-rule-2 bg-paper px-2.5 py-2.5 text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer">
 								<span>&ldquo;&rdquo;</span>
 								<span>{translate key="plugins.themes.editorial.citeArticle"}</span>
 							</button>
-							<button type="button" data-editorial-share-btn data-copied-label="{translate|escape key="plugins.themes.editorial.linkCopied"}" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-rule-2 bg-paper px-3 py-2.5 text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer">
+							<button type="button" data-editorial-share-btn data-copied-label="{translate|escape key="plugins.themes.editorial.linkCopied"}" class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-rule-2 bg-paper px-2.5 py-2.5 text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer">
 								<span aria-hidden="true">&nearr;</span>
 								<span data-share-label>{translate key="plugins.themes.editorial.shareArticle"}</span>
+							</button>
+							<button type="button" data-editorial-print-btn class="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-rule-2 bg-paper px-2.5 py-2.5 text-xs font-medium text-ink hover:border-ink transition-colors cursor-pointer">
+								<span>{translate key="plugins.themes.editorial.article.print"}</span>
 							</button>
 						</div>
 
@@ -551,15 +587,40 @@
 
 						<dl class="divide-y divide-rule border-t border-rule text-sm">
 							{if $doiObject}
-								{assign var="doiUrl" value=$doiObject->getData('resolvingUrl')|escape}
-								<div class="item doi py-3 space-y-1">
-									<dt class="label font-mono text-[11px] uppercase tracking-wider text-ink-3">
-										{translate key="doi.readerDisplayName"}
-									</dt>
+								{assign var="doiValue" value=$doiObject->getData('doi')}
+								{assign var="doiUrl" value=$doiObject->getData('resolvingUrl')}
+								<div class="item doi py-3 space-y-1.5">
+									<div class="flex items-center justify-between gap-2">
+										<dt class="label font-mono text-[11px] uppercase tracking-wider text-ink-3">
+											{translate key="doi.readerDisplayName"}
+										</dt>
+										<button
+											type="button"
+											data-editorial-copy-value="{$doiUrl|escape}"
+											data-copy-label="{translate|escape key="plugins.themes.editorial.article.copyDoi"}"
+											data-copied-label="{translate|escape key="plugins.themes.editorial.copied"}"
+											class="inline-flex min-h-8 items-center rounded border border-rule-2 bg-paper px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-ink-2 hover:border-ink hover:text-ink cursor-pointer"
+										>
+											{translate key="plugins.themes.editorial.article.copyDoi"}
+										</button>
+									</div>
 									<dd class="value font-mono text-xs break-all">
-										<a href="{$doiUrl}" class="text-accent-deep hover:underline">{$doiUrl}</a>
+										<a href="{$doiUrl|escape}" class="text-accent-deep hover:underline">{$doiUrl|escape}</a>
 									</dd>
 								</div>
+								{if $doiValue}
+									<div class="item indexing py-3 space-y-1.5">
+										<dt class="label font-mono text-[11px] uppercase tracking-wider text-ink-3">
+											{translate key="plugins.themes.editorial.article.indexingLookup"}
+										</dt>
+										<dd class="flex flex-wrap gap-1.5 pt-0.5">
+											<a href="https://search.crossref.org/?from_ui=yes&amp;q={$doiValue|escape:"url"}" target="_blank" rel="noopener" class="inline-flex min-h-8 items-center rounded-md border border-rule bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-2 hover:border-accent hover:text-accent-deep transition-colors">Crossref &nearr;</a>
+											<a href="https://openalex.org/works/https://doi.org/{$doiValue|escape:"url"}" target="_blank" rel="noopener" class="inline-flex min-h-8 items-center rounded-md border border-rule bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-2 hover:border-accent hover:text-accent-deep transition-colors">OpenAlex &nearr;</a>
+											<a href="https://scholar.google.com/scholar?q={$doiValue|escape:"url"}" target="_blank" rel="noopener" class="inline-flex min-h-8 items-center rounded-md border border-rule bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-2 hover:border-accent hover:text-accent-deep transition-colors">Google Scholar &nearr;</a>
+											<a href="https://app.dimensions.ai/discover/publication?search_text={$doiValue|escape:"url"}" target="_blank" rel="noopener" class="inline-flex min-h-8 items-center rounded-md border border-rule bg-paper px-2.5 py-1 font-mono text-[11px] text-ink-2 hover:border-accent hover:text-accent-deep transition-colors">Dimensions &nearr;</a>
+										</dd>
+									</div>
+								{/if}
 							{/if}
 
 							{if $editorialShowArticleTimeline && $editorialArticleTimeline && $editorialArticleTimeline.submitted}

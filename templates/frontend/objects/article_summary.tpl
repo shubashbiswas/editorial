@@ -17,7 +17,7 @@
 	{capture assign="articleUrl"}{url router=PKP\core\PKPApplication::ROUTE_PAGE page="article" op="view" path=$articlePath}{/capture}
 {/if}
 
-<article class="group grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 border-b border-rule py-3.5 sm:py-5 transition-colors hover:bg-paper-2/60 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:items-start sm:gap-5 sm:px-3">
+<article class="group grid min-w-0 grid-cols-[minmax(0,1fr)] gap-3 border-b border-rule py-3.5 sm:py-5 transition-colors hover:bg-paper-2/60 sm:grid-cols-[3rem_minmax(0,1fr)_auto] sm:items-start sm:gap-5 sm:px-3" data-editorial-issue-article{if $section && $section.title} data-editorial-section="{$section.title|escape}"{/if}>
 	{* Row number *}
 	<div class="hidden font-mono text-xs font-medium tracking-wider text-ink-3 pt-1 sm:block">
 		{if $articleIndex}
