@@ -4,6 +4,13 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.7.0] - 2026-12-14
+
+### Changed
+- **Mobile 2×2 Footer Grid & Balanced Navigation Columns (`footer.tpl`, `styles/dist/output.css`)**:
+  - Updated the mobile footer grid to always show the Brand & Journal Summary full-width on top (`col-span-2`) followed by a **2×2** grid (`grid-cols-2`, `gap-x-4 min-[380px]:gap-x-6`) across all phone widths, while keeping the 5-section layout on desktop (`lg:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))]`).
+  - Rebalanced all four journal footer menu columns (**Journal**, **Publish**, **Access**, **Legal**) to 5 items each: moved `Login` under **Publish**, added `Author Fees` (`about#apc-fees`) to **Legal**, and removed the duplicate `about.aboutThisPublishingSystem` and `Login` links from **Legal**.
+
 ## [1.6.2] - 2026-12-14
 
 ### Changed

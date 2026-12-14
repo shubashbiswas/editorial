@@ -37,10 +37,10 @@
 			<a id="pkp_content_footer"></a>
 
 			<div class="editorial-wrap pt-7 pb-16 sm:pt-14 sm:pb-8">
-				<div class="grid grid-cols-1 min-[380px]:grid-cols-2 gap-x-6 gap-y-7 border-b border-paper/12 pb-6 sm:gap-10 sm:pb-10 lg:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))]">
+				<div class="grid grid-cols-2 gap-x-4 min-[380px]:gap-x-6 gap-y-7 border-b border-paper/12 pb-6 sm:gap-10 sm:pb-10 lg:grid-cols-[1.5fr_repeat(4,minmax(0,1fr))]">
 
 					{* Brand & Journal Summary Column *}
-					<div class="min-[380px]:col-span-2 min-w-0 space-y-4 border-b border-paper/12 pb-5 lg:col-span-1 lg:space-y-5 lg:border-b-0 lg:pb-0">
+					<div class="col-span-2 min-w-0 space-y-4 border-b border-paper/12 pb-5 lg:col-span-1 lg:space-y-5 lg:border-b-0 lg:pb-0">
 						<a href="{if $currentContext}{url context=$currentContext->getPath() router=PKP\core\PKPApplication::ROUTE_PAGE}{else}{url context="index" router=PKP\core\PKPApplication::ROUTE_PAGE}{/if}" class="flex items-start sm:items-center gap-3.5 group">
 							{capture assign="footerBrandName"}
 								{if $currentContext}
@@ -140,6 +140,7 @@
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="submissions"}">{translate key="about.submissions"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="information" op="authors"}">{translate key="navigation.infoForAuthors"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="user" op="register"}">{translate key="user.register"}</a></li>
+								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="login"}">{translate key="user.login"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="contact"}">{translate key="about.contact"}</a></li>
 							</ul>
 						</div>
@@ -167,13 +168,12 @@
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="privacy"}">{translate key="manager.setup.privacyStatement"}</a></li>
 								{if $editorialShowPolicySummary}
 									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="open-access-licensing"}">{translate key="plugins.themes.editorial.policy.openAccessNav"}</a></li>
+									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="apc-fees"}">{translate key="about.authorFees"}</a></li>
 									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="archiving-indexing"}">{translate key="plugins.themes.editorial.policy.archivingNav"}</a></li>
 								{/if}
 								{if $editorialPolicy && $editorialPolicy.oaiEnabled && $editorialPolicy.oaiUrl}
 									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialPolicy.oaiUrl|escape}">OAI-PMH</a></li>
 								{/if}
-								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="aboutThisPublishingSystem"}">{translate key="about.aboutThisPublishingSystem"}</a></li>
-								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="login"}">{translate key="user.login"}</a></li>
 							</ul>
 						</div>
 					{else}
