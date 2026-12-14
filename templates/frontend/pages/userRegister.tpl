@@ -47,7 +47,7 @@
 					<a href="{if $currentContext}{url context=$currentContext->getPath() router=PKP\core\PKPApplication::ROUTE_PAGE}{else}{url context="index" router=PKP\core\PKPApplication::ROUTE_PAGE}{/if}" class="text-paper/85 hover:text-paper transition-colors">&larr; {translate key="navigation.home"}</a>
 					<a href="{url page="login" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="text-paper/85 hover:text-paper transition-colors">{translate key="user.login"}</a>
 				</div>
-				<div class="text-paper/45">{$editorialAccessLabel|default:"Open Access"|escape} &middot; {$editorialReviewLabel|default:"Peer Reviewed"|escape}</div>
+				<div class="text-paper/60">{$editorialAccessLabel|default:"Open Access"|escape} &middot; {$editorialReviewLabel|default:"Peer Reviewed"|escape}</div>
 			</div>
 		</aside>
 

@@ -242,7 +242,7 @@
 				<div class="flex flex-col items-start gap-3 border-b border-paper/12 py-4 font-mono text-[11px] uppercase tracking-[0.1em] text-paper/60 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:py-5">
 					{if $editorialIndexingItems && $editorialIndexingItems|@count}
 						<div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:gap-x-5 sm:gap-y-2">
-							<span class="w-full text-paper/45 sm:w-auto sm:border-r sm:border-paper/15 sm:pr-4">
+							<span class="w-full text-paper/60 sm:w-auto sm:border-r sm:border-paper/15 sm:pr-4">
 								{translate key="plugins.themes.editorial.indexedPreserved"}
 							</span>
 							{foreach from=$editorialIndexingItems item=indexer}

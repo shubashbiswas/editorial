@@ -1,3 +1,4 @@
+
 (() => {
   // ── 1. Mobile navigation drawer ───────────────────────────────
   const toggleBtn = document.querySelector('[data-editorial-menu-toggle]');
@@ -722,15 +723,105 @@
     });
   }
 
-  // ── 10. Header Dark / Light Mode Toggle ───────────────────────
+  // ── 10. Header Dark / Light Mode Toggle & UsageStats Chart Theme ─
+  const rootEl = document.documentElement;
+  const darkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  const isDarkActive = () => {
+    const mode = rootEl.getAttribute('data-color-mode') || 'light';
+    return mode === 'dark' || (mode === 'auto' && Boolean(darkMedia && darkMedia.matches));
+  };
+
+  const chartColorProbeCtx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+  const toChartRgba = (cssColor, alpha = 1) => {
+    if (!chartColorProbeCtx || !cssColor) return cssColor;
+    chartColorProbeCtx.clearRect(0, 0, 1, 1);
+    chartColorProbeCtx.fillStyle = '#000000';
+    chartColorProbeCtx.fillStyle = cssColor;
+    chartColorProbeCtx.fillRect(0, 0, 1, 1);
+    const [r, g, b] = chartColorProbeCtx.getImageData(0, 0, 1, 1).data;
+    return alpha < 1 ? `rgba(${r}, ${g}, ${b}, ${alpha})` : `rgb(${r}, ${g}, ${b})`;
+  };
+
+  const applyEditorialChartOptions = (options) => {
+    if (!options) return;
+    const dark = isDarkActive();
+    const styles = getComputedStyle(rootEl);
+    const accentToken = styles.getPropertyValue(dark ? '--accent-deep' : '--accent').trim();
+    const inkToken = styles.getPropertyValue('--ink').trim();
+    const ink2Token = styles.getPropertyValue('--ink-2').trim();
+    const ruleToken = styles.getPropertyValue('--rule').trim();
+    const rule2Token = styles.getPropertyValue('--rule-2').trim();
+    const paperToken = styles.getPropertyValue('--paper').trim();
+    const paper2Token = styles.getPropertyValue('--paper-2').trim();
+
+    const lineColor = toChartRgba(accentToken);
+    const lineFill = toChartRgba(accentToken, 0.22);
+    const barFill = toChartRgba(accentToken, 0.75);
+    const tickColor = toChartRgba(ink2Token);
+    const gridColor = toChartRgba(ruleToken, dark ? 0.65 : 0.85);
+    const pointBg = toChartRgba(paper2Token);
+
+    options.elements = options.elements || {};
+    options.elements.line = options.elements.line || {};
+    options.elements.line.borderColor = lineColor;
+    options.elements.line.backgroundColor = lineFill;
+
+    options.elements.bar = options.elements.bar || {};
+    options.elements.bar.backgroundColor = barFill;
+    options.elements.bar.borderColor = lineColor;
+    options.elements.bar.borderWidth = 1;
+
+    options.elements.point = options.elements.point || {};
+    options.elements.point.borderColor = lineColor;
+    options.elements.point.backgroundColor = pointBg;
+
+    options.scales = options.scales || {};
+    if (options.scales.x) {
+      options.scales.x.ticks = options.scales.x.ticks || {};
+      options.scales.x.ticks.color = tickColor;
+      if (options.scales.x.grid && options.scales.x.grid.color !== 'transparent') {
+        options.scales.x.grid.color = gridColor;
+      }
+    }
+    if (options.scales.y) {
+      options.scales.y.ticks = options.scales.y.ticks || {};
+      options.scales.y.ticks.color = tickColor;
+      if (options.scales.y.grid) {
+        options.scales.y.grid.color = gridColor;
+      }
+    }
+
+    options.plugins = options.plugins || {};
+    options.plugins.tooltip = options.plugins.tooltip || {};
+    options.plugins.tooltip.backgroundColor = toChartRgba(paperToken);
+    options.plugins.tooltip.borderColor = toChartRgba(rule2Token);
+    options.plugins.tooltip.borderWidth = 1;
+    options.plugins.tooltip.titleColor = toChartRgba(inkToken);
+    options.plugins.tooltip.bodyColor = tickColor;
+  };
+
+  const syncUsageStatsCharts = () => {
+    const charts = window.pkpUsageStats && window.pkpUsageStats.charts
+      ? Object.values(window.pkpUsageStats.charts)
+      : [];
+    charts.forEach((chart) => {
+      const targetOptions = (chart && chart.config && chart.config.options) || (chart && chart.options);
+      if (!targetOptions) return;
+      applyEditorialChartOptions(targetOptions);
+      if (typeof chart.update === 'function') {
+        chart.update('none');
+      }
+    });
+  };
+
+  document.addEventListener('usageStatsChartOptions.pkp', (event) => {
+    applyEditorialChartOptions(event.chartOptions);
+  });
+  document.addEventListener('usageStatsChartLoaded.pkp', syncUsageStatsCharts);
+  syncUsageStatsCharts();
+
   const themeToggleBtn = document.querySelector('[data-editorial-theme-toggle]');
   if (themeToggleBtn) {
-    const rootEl = document.documentElement;
-    const darkMedia = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
-    const isDarkActive = () => {
-      const mode = rootEl.getAttribute('data-color-mode') || 'light';
-      return mode === 'dark' || (mode === 'auto' && Boolean(darkMedia && darkMedia.matches));
-    };
     const syncThemeButton = () => {
       const dark = isDarkActive();
       const label = dark
@@ -751,10 +842,14 @@
         // Ignore storage errors in restricted browsing contexts
       }
       syncThemeButton();
+      syncUsageStatsCharts();
     });
 
     if (darkMedia && typeof darkMedia.addEventListener === 'function') {
-      darkMedia.addEventListener('change', syncThemeButton);
+      darkMedia.addEventListener('change', () => {
+        syncThemeButton();
+        syncUsageStatsCharts();
+      });
     }
   }
 

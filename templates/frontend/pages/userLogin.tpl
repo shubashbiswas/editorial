@@ -63,7 +63,7 @@
 						<a href="{url page="about" op="submissions" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="text-paper/85 hover:text-paper transition-colors">{translate key="about.submissions"}</a>
 					{/if}
 				</div>
-				<div class="text-paper/45">{translate key="plugins.themes.editorial.builtOnOjs"}</div>
+				<div class="text-paper/60">{translate key="plugins.themes.editorial.builtOnOjs"}</div>
 			</div>
 		</aside>
 

@@ -4,6 +4,18 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.6.2] - 2026-12-14
+
+### Changed
+- **Dynamic UsageStats Chart Theming (`js/main.js`)**:
+  - Styled `pkpUsageStats` Chart.js download charts using the active Editorial OKLCH palette and light/dark/auto color tokens (`usageStatsChartOptions.pkp`, `usageStatsChartLoaded.pkp`), and live-updated rendered charts on header color-mode toggles or system `prefers-color-scheme` changes.
+
+### Fixed
+- **Dark Mode, Plugin Widget & Contrast Refinements (`styles/input.css`, `footer.tpl`, `userLogin.tpl`, `userRegister.tpl`)**:
+  - Added contrast-safe container and link styling for `.PlumX-Summary > .pps-container` and `a.pps-seemore`, and themed affiliation SVG icons (`svg path.st1`) with `--ink` in `dark` and `auto` modes.
+  - Increased `.pkp_structure_page .viewcounter-stats` selector specificity so theme styling outranks `viewcounter.css` regardless of load order.
+  - Raised muted text contrast from `text-paper/45` to `text-paper/60` in the footer indexing strip (`footer.tpl`) and auth sidebars (`userLogin.tpl`, `userRegister.tpl`).
+
 ## [1.6.1] - 2026-12-14
 
 ### Added
