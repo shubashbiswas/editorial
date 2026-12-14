@@ -162,7 +162,7 @@
 							{include file="frontend/components/editLink.tpl" page="management" op="settings" path="workflow" anchor="submission/instructions" sectionTitleKey="about.authorGuidelines"}
 						</div>
 						<div class="editorial-prose text-ink-2">
-							{$currentContext->getLocalizedData('authorGuidelines')}
+							{$editorialAuthorGuidelines|default:$currentContext->getLocalizedData('authorGuidelines')}
 						</div>
 					</section>
 				{/if}

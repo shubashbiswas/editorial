@@ -672,3 +672,39 @@ msgstr "Lookup & Indexing"
 
 msgid "plugins.themes.editorial.article.avgTurnaroundBadge"
 msgstr "Avg. {$days} days to publish"
+
+msgid "plugins.themes.editorial.footer.aimsScope"
+msgstr "Aims & Scope"
+
+msgid "plugins.themes.editorial.footer.journalMetrics"
+msgstr "Journal Metrics"
+
+msgid "plugins.themes.editorial.footer.callForPapers"
+msgstr "Call for Papers"
+
+msgid "plugins.themes.editorial.footer.specialIssues"
+msgstr "Special Issues"
+
+msgid "plugins.themes.editorial.footer.faq"
+msgstr "Frequently Asked Questions"
+
+msgid "plugins.themes.editorial.site.publisherServices"
+msgstr "Publisher & Services"
+
+msgid "plugins.themes.editorial.site.aboutPublisher"
+msgstr "About Publisher"
+
+msgid "plugins.themes.editorial.site.publishingPartnerships"
+msgstr "Publishing Partnerships"
+
+msgid "plugins.themes.editorial.site.forLibraries"
+msgstr "For Libraries & Institutions"
+
+msgid "plugins.themes.editorial.site.standardsPolicies"
+msgstr "Standards & Policies"
+
+msgid "plugins.themes.editorial.site.correctionsRetractions"
+msgstr "Corrections & Retractions"
+
+msgid "plugins.themes.editorial.site.termsOfUse"
+msgstr "Terms of Use"

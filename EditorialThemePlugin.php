@@ -327,11 +327,11 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'editorialPalette' => $palette,
             'editorialColorMode' => $colorMode,
             'editorialSidebarPlacement' => $sidebarPlacement,
-            'editorialHideSidebarMobile' => (bool) $this->getOption('hideSidebarMobile'),
+            'editorialHideSidebarMobile' => $this->isOptionEnabled('hideSidebarMobile', false),
             'editorialHeroHeadline' => trim((string) $this->getOption('heroHeadline')),
-            'editorialShowStatsStrip' => (bool) $this->getOption('showStatsStrip'),
-            'editorialShowPolicySummary' => $this->getOption('showPolicySummary') !== false,
-            'editorialShowArticleTimeline' => $this->getOption('showArticleTimeline') !== false,
+            'editorialShowStatsStrip' => $this->isOptionEnabled('showStatsStrip', true),
+            'editorialShowPolicySummary' => $this->isOptionEnabled('showPolicySummary', true),
+            'editorialShowArticleTimeline' => $this->isOptionEnabled('showArticleTimeline', true),
             'editorialIndexingItems' => $indexingItems,
             'editorialCountries' => $countries,
             'editorialHasPfl' => $hasPfl,
@@ -361,9 +361,15 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
 
         if ($context) {
             $policyData = $this->buildJournalComplianceData($request, $context, $countries, $hasPln);
+            foreach (['licenseTerms', 'copyrightNotice', 'reviewGuidelines', 'competingInterestsPolicy'] as $policyHtmlKey) {
+                if (!empty($policyData[$policyHtmlKey]) && is_string($policyData[$policyHtmlKey])) {
+                    $policyData[$policyHtmlKey] = $this->resolvePortableHtmlUrls($request, $policyData[$policyHtmlKey]);
+                }
+            }
             $data['editorialPolicy'] = $policyData;
             $data['editorialAccessLabel'] = $policyData['accessBadgeLabel'];
             $data['editorialReviewLabel'] = $policyData['reviewBadgeLabel'];
+            $data['editorialJournalCustomPages'] = $this->getJournalCustomPageLinks($request, $context);
 
             if ($this->isFrontendPageTemplate($template)) {
                 $journalSummary = $this->getCachedJournalSummary(
@@ -383,19 +389,24 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 );
                 $data['editorialTotalIssues'] = $stats['issues'];
                 $data['editorialTotalArticles'] = $stats['articles'];
-                if ((bool) $this->getOption('showEditorialMetrics') && !$hasPfl) {
+                if ($this->isOptionEnabled('showEditorialMetrics', false) && !$hasPfl) {
                     $data['editorialJournalMetrics'] = $this->rememberCached(
                         "editorial_theme_metrics_{$contextId}",
                         300,
                         fn (): array => $this->computeEditorialMetrics($contextId)
                     );
                 }
-            } elseif ($template === 'frontend/pages/about.tpl' && (bool) $this->getOption('showEditorialMetrics') && !$hasPfl) {
-                $data['editorialJournalMetrics'] = $this->rememberCached(
-                    "editorial_theme_metrics_{$contextId}",
-                    300,
-                    fn (): array => $this->computeEditorialMetrics($contextId)
-                );
+            } elseif ($template === 'frontend/pages/about.tpl') {
+                $data['editorialAboutHtml'] = $this->resolvePortableHtmlUrls($request, (string) $context->getLocalizedData('about'));
+                if ($this->isOptionEnabled('showEditorialMetrics', false) && !$hasPfl) {
+                    $data['editorialJournalMetrics'] = $this->rememberCached(
+                        "editorial_theme_metrics_{$contextId}",
+                        300,
+                        fn (): array => $this->computeEditorialMetrics($contextId)
+                    );
+                }
+            } elseif ($template === 'frontend/pages/submissions.tpl') {
+                $data['editorialAuthorGuidelines'] = $this->resolvePortableHtmlUrls($request, (string) $context->getLocalizedData('authorGuidelines'));
             } elseif ($template === 'frontend/pages/article.tpl') {
                 $article = $templateMgr->getTemplateVars('article');
                 $publication = $templateMgr->getTemplateVars('publication');
@@ -455,6 +466,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                     break;
                 }
             }
+            $data['editorialSiteLinks'] = $this->getSiteCustomPageLinks($request);
             if ($template === 'frontend/pages/indexSite.tpl') {
                 $data['editorialSiteJournalCount'] = $siteData['journalCount'];
                 $data['editorialSiteTotalIssues'] = $siteData['totalIssues'];
@@ -3218,13 +3230,105 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
     }
 
     /**
+     * Safely interpret boolean-like theme option values ('true', 'false', true, false, 1, 0).
+     */
+    private function isOptionEnabled(string $name, bool $default = false): bool
+    {
+        $raw = $this->getOption($name);
+        if ($raw === null || $raw === '') {
+            return $default;
+        }
+        if (is_bool($raw)) {
+            return $raw;
+        }
+        $parsed = filter_var($raw, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        return $parsed ?? $default;
+    }
+
+    /**
+     * Build dynamic dispatcher URLs for existing site-level custom pages.
+     *
+     * @return array<string, string>
+     */
+    private function getSiteCustomPageLinks(Request $request): array
+    {
+        $slugs = $this->rememberCached(
+            'editorial_site_custom_slugs_v1',
+            300,
+            static fn (): array => DB::table('navigation_menu_items')
+                ->whereNull('context_id')
+                ->where('type', 'NMI_TYPE_CUSTOM')
+                ->whereNotNull('path')
+                ->where('path', '!=', '')
+                ->pluck('path')
+                ->all()
+        );
+        $dispatcher = $request->getDispatcher();
+        $links = [];
+        foreach ($slugs as $slug) {
+            $slug = trim((string) $slug);
+            if ($slug !== '') {
+                $links[$slug] = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, 'index', $slug);
+            }
+        }
+        return $links;
+    }
+
+    /**
+     * Build dynamic dispatcher URLs for existing journal-level custom & plugin pages.
+     *
+     * @return array<string, string>
+     */
+    private function getJournalCustomPageLinks(Request $request, Context $context): array
+    {
+        $contextId = (int) $context->getId();
+        $contextPath = (string) $context->getPath();
+        $slugs = $this->rememberCached(
+            "editorial_journal_custom_slugs_v1_{$contextId}",
+            300,
+            static fn (): array => DB::table('navigation_menu_items')
+                ->where('context_id', $contextId)
+                ->where('type', 'NMI_TYPE_CUSTOM')
+                ->whereNotNull('path')
+                ->where('path', '!=', '')
+                ->pluck('path')
+                ->all()
+        );
+        $dispatcher = $request->getDispatcher();
+        $links = [];
+        foreach ($slugs as $slug) {
+            $slug = trim((string) $slug);
+            if ($slug !== '') {
+                $links[$slug] = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, $slug);
+            }
+        }
+        if ($this->isPluginEnabled('generic', 'indexingpagemanagerplugin', $contextId)) {
+            $links['databases'] = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about', 'databases');
+        }
+        if ($this->isPluginEnabled('generic', 'journalmetricsplugin', $contextId)) {
+            $links['metrics'] = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'journalmetrics', 'publicpage');
+        }
+        return $links;
+    }
+
+    /**
      * Rewrite portable root-relative href/src paths in rendered rich-text Smarty variables.
      */
     private function resolvePortableTemplateVars(Request $request, TemplateManager $templateMgr): void
     {
-        foreach (['content', 'additionalHomeContent', 'pageFooter', 'privacyStatement', 'about'] as $varName) {
+        foreach ([
+            'content',
+            'additionalHomeContent',
+            'pageFooter',
+            'privacyStatement',
+            'about',
+            'submissionChecklist',
+            'authorGuidelines',
+            'editorialHistory',
+            'announcementsIntroduction',
+        ] as $varName) {
             $value = $templateMgr->getTemplateVars($varName);
-            if (is_string($value) && str_contains($value, '"/')) {
+            if (is_string($value) && str_contains($value, '/')) {
                 $templateMgr->assign($varName, $this->resolvePortableHtmlUrls($request, $value));
             }
         }

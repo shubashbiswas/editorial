@@ -122,10 +122,16 @@
 							</h4>
 							<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about"}">{translate key="about.aboutContext"}</a></li>
+								{if $editorialJournalCustomPages.aim}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages.aim|escape}">{translate key="plugins.themes.editorial.footer.aimsScope"}</a></li>
+								{/if}
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="editorialMasthead"}">{translate key="common.editorialMasthead"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="editorialHistory"}">{translate key="common.editorialHistory"}</a></li>
-								{if $editorialShowPolicySummary}
-									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="publication-ethics"}">{translate key="plugins.themes.editorial.policy.ethicsNav"}</a></li>
+								{if $editorialJournalCustomPages.databases}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages.databases|escape}">{translate key="plugins.themes.editorial.policy.archivingNav"}</a></li>
+								{/if}
+								{if $editorialJournalCustomPages.metrics}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages.metrics|escape}">{translate key="plugins.themes.editorial.footer.journalMetrics"}</a></li>
 								{/if}
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="announcement"}">{translate key="announcement.announcements"}</a></li>
 							</ul>
@@ -138,9 +144,18 @@
 							</h4>
 							<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="submissions"}">{translate key="about.submissions"}</a></li>
-								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="information" op="authors"}">{translate key="navigation.infoForAuthors"}</a></li>
-								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="user" op="register"}">{translate key="user.register"}</a></li>
-								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="login"}">{translate key="user.login"}</a></li>
+								{if $editorialJournalCustomPages['call-for-papers']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages['call-for-papers']|escape}">{translate key="plugins.themes.editorial.footer.callForPapers"}</a></li>
+								{/if}
+								{if $editorialJournalCustomPages['special-issues']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages['special-issues']|escape}">{translate key="plugins.themes.editorial.footer.specialIssues"}</a></li>
+								{/if}
+								{if $editorialJournalCustomPages.payment}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages.payment|escape}">{translate key="about.authorFees"}</a></li>
+								{/if}
+								{if $editorialJournalCustomPages['for-reviewers']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages['for-reviewers']|escape}">{translate key="plugins.themes.editorial.forReviewers"}</a></li>
+								{/if}
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="contact"}">{translate key="about.contact"}</a></li>
 							</ul>
 						</div>
@@ -154,6 +169,7 @@
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="issue" op="current"}">{translate key="navigation.current"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="issue" op="archive"}">{translate key="navigation.archives"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="search"}">{translate key="common.search"}</a></li>
+								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="information" op="authors"}">{translate key="navigation.infoForAuthors"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="information" op="readers"}">{translate key="navigation.infoForReaders"}</a></li>
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="information" op="librarians"}">{translate key="navigation.infoForLibrarians"}</a></li>
 							</ul>
@@ -165,11 +181,18 @@
 								{translate key="plugins.themes.editorial.footerLegal"}
 							</h4>
 							<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
+								{if $editorialJournalCustomPages.policies}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages.policies|escape}">{translate key="plugins.themes.editorial.policy.ethicsNav"}</a></li>
+								{elseif $editorialShowPolicySummary}
+									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="publication-ethics"}">{translate key="plugins.themes.editorial.policy.ethicsNav"}</a></li>
+								{/if}
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="privacy"}">{translate key="manager.setup.privacyStatement"}</a></li>
 								{if $editorialShowPolicySummary}
 									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="open-access-licensing"}">{translate key="plugins.themes.editorial.policy.openAccessNav"}</a></li>
-									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="apc-fees"}">{translate key="about.authorFees"}</a></li>
 									<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="archiving-indexing"}">{translate key="plugins.themes.editorial.policy.archivingNav"}</a></li>
+								{/if}
+								{if $editorialJournalCustomPages.faq}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages.faq|escape}">{translate key="plugins.themes.editorial.footer.faq"}</a></li>
 								{/if}
 								{if $editorialPolicy && $editorialPolicy.oaiEnabled && $editorialPolicy.oaiUrl}
 									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialPolicy.oaiUrl|escape}">OAI-PMH</a></li>
@@ -192,6 +215,9 @@
 											</li>
 										{/if}
 									{/foreach}
+									{if $editorialSiteLinks['call-for-papers']}
+										<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['call-for-papers']|escape}">{translate key="plugins.themes.editorial.footer.callForPapers"}</a></li>
+									{/if}
 								</ul>
 							{else}
 								<p class="text-sm text-paper/65">{translate key="site.noJournals"}</p>
@@ -199,21 +225,41 @@
 						</div>
 						<div class="min-w-0 space-y-2.5 sm:space-y-4">
 							<h4 class="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-paper/50">
-								{translate key="plugins.themes.editorial.site.discoverResearch"}
+								{translate key="plugins.themes.editorial.site.publisherServices"}
 							</h4>
 							<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
-								<li><a class="hover:text-accent-tint transition-colors" href="{url context="index" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="navigation.home"}</a></li>
+								{if $editorialSiteLinks['about-publisher']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['about-publisher']|escape}">{translate key="plugins.themes.editorial.site.aboutPublisher"}</a></li>
+								{/if}
+								{if $editorialSiteLinks['publishing-services']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['publishing-services']|escape}">{translate key="plugins.themes.editorial.site.publishingPartnerships"}</a></li>
+								{/if}
+								{if $editorialSiteLinks['for-libraries']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['for-libraries']|escape}">{translate key="plugins.themes.editorial.site.forLibraries"}</a></li>
+								{/if}
 								<li><a class="hover:text-accent-tint transition-colors" href="{url page="search" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="common.search"}</a></li>
-								<li><a class="hover:text-accent-tint transition-colors" href="{url page="about" op="aboutThisPublishingSystem" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="about.aboutThisPublishingSystem"}</a></li>
 							</ul>
 						</div>
 						<div class="min-w-0 space-y-2.5 sm:space-y-4">
 							<h4 class="font-mono text-[11px] font-medium uppercase tracking-[0.16em] text-paper/50">
-								{translate key="plugins.themes.editorial.memberAccess"}
+								{translate key="plugins.themes.editorial.site.standardsPolicies"}
 							</h4>
 							<ul class="space-y-0.5 sm:space-y-1 text-sm text-paper/85">
-								<li><a class="hover:text-accent-tint transition-colors" href="{url page="login" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="user.login"}</a></li>
-								<li><a class="hover:text-accent-tint transition-colors" href="{url page="user" op="register" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="user.register"}</a></li>
+								{if $editorialSiteLinks.policies}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks.policies|escape}">{translate key="plugins.themes.editorial.policy.ethicsNav"}</a></li>
+								{/if}
+								{if $editorialSiteLinks['corrections-retractions']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['corrections-retractions']|escape}">{translate key="plugins.themes.editorial.site.correctionsRetractions"}</a></li>
+								{/if}
+								{if $editorialSiteLinks['indexing-preservation']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['indexing-preservation']|escape}">{translate key="plugins.themes.editorial.policy.archivingNav"}</a></li>
+								{/if}
+								{if $editorialSiteLinks['privacy-policy']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['privacy-policy']|escape}">{translate key="manager.setup.privacyStatement"}</a></li>
+								{/if}
+								{if $editorialSiteLinks['terms-of-use']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['terms-of-use']|escape}">{translate key="plugins.themes.editorial.site.termsOfUse"}</a></li>
+								{/if}
 							</ul>
 						</div>
 						<div class="min-w-0 space-y-2.5 sm:space-y-4">
@@ -230,9 +276,8 @@
 								{if $editorialSiteContactEmail}
 									<li><a class="hover:text-accent-tint transition-colors break-all" href="mailto:{$editorialSiteContactEmail|escape:"url"}">{$editorialSiteContactEmail|escape}</a></li>
 								{/if}
-								{if !$editorialSiteContactUrl && !$editorialSiteContactName && !$editorialSiteContactEmail}
-									<li class="text-paper/65">{$editorialAccessLabel|default:"Open Access"|escape} &middot; {$editorialReviewLabel|default:"Peer Reviewed"|escape}</li>
-								{/if}
+								<li><a class="hover:text-accent-tint transition-colors" href="{url page="login" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="user.login"}</a></li>
+								<li><a class="hover:text-accent-tint transition-colors" href="{url page="user" op="register" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="user.register"}</a></li>
 							</ul>
 						</div>
 					{/if}

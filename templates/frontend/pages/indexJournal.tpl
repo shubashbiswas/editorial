@@ -41,7 +41,7 @@
 							CC BY 4.0
 						</a>
 					{/if}
-					{if $editorialJournalMetrics && $editorialJournalMetrics.avgDaysToPublish !== null}
+					{if $editorialJournalMetrics && $editorialJournalMetrics.avgDaysToPublish !== null && $editorialJournalMetrics.avgDaysToPublish <= 120 && ($editorialJournalMetrics.publishedReviewedCount|default:0) >= 10}
 						<a href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" anchor="peer-review-policy"}" class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] text-ink-2 hover:border-accent hover:text-accent-deep transition-colors">
 							{translate key="plugins.themes.editorial.article.avgTurnaroundBadge" days=$editorialJournalMetrics.avgDaysToPublish}
 						</a>

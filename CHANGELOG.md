@@ -4,6 +4,21 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.8.0] - 2026-12-14
+
+### Added
+- **Dynamic Custom & Plugin Page Footer Links (`EditorialThemePlugin.php`, `footer.tpl`, `locale/en/locale.po`)**:
+  - Added `getJournalCustomPageLinks()` and `getSiteCustomPageLinks()` (cached lookup of `NMI_TYPE_CUSTOM` navigation menu items plus enabled `indexingpagemanagerplugin` and `journalmetricsplugin` routes) exposed as `editorialJournalCustomPages` and `editorialSiteLinks`.
+  - Wired conditional journal footer links (`aim`, `databases`, `metrics`, `call-for-papers`, `special-issues`, `payment`, `for-reviewers`, `policies`, `faq`) and restructured the multi-journal site footer columns (`Journals`, `Publisher & Services`, `Standards & Policies`, `Contact`) with 12 new English locale keys in `locale/en/locale.po`.
+- **Boolean Theme Option Helper (`EditorialThemePlugin.php`)**:
+  - Added `isOptionEnabled()` using `FILTER_VALIDATE_BOOLEAN` so string and boolean theme option values (`hideSidebarMobile`, `showStatsStrip`, `showPolicySummary`, `showArticleTimeline`, `showEditorialMetrics`) are evaluated consistently.
+
+### Changed
+- **Portable HTML URL Resolution (`EditorialThemePlugin.php`, `about.tpl`, `submissions.tpl`)**:
+  - Extended `resolvePortableHtmlUrls()` to journal compliance HTML fields (`licenseTerms`, `copyrightNotice`, `reviewGuidelines`, `competingInterestsPolicy`), `editorialAboutHtml` (`about.tpl`), `editorialAuthorGuidelines` (`submissions.tpl`), and additional Smarty variables (`submissionChecklist`, `authorGuidelines`, `editorialHistory`, `announcementsIntroduction`), and broadened `resolvePortableTemplateVars()` matching to any `/` path.
+- **Turnaround Badge Threshold (`indexJournal.tpl`)**:
+  - Gated the homepage `avgTurnaroundBadge` pill to render only when `avgDaysToPublish <= 120` and `publishedReviewedCount >= 10`.
+
 ## [1.7.0] - 2026-12-14
 
 ### Changed

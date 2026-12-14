@@ -47,9 +47,9 @@
 			{include file="frontend/components/editorial_anchor_aside.tpl"}
 
 			<div class="min-w-0 space-y-6 sm:space-y-8" data-editorial-toc-source>
-				{if $currentContext && $currentContext->getLocalizedData('about')}
+				{if $editorialAboutHtml || ($currentContext && $currentContext->getLocalizedData('about'))}
 					<div class="editorial-prose rounded-2xl border border-rule bg-paper-2/35 p-3.5 sm:p-10">
-						{$currentContext->getLocalizedData('about')}
+						{$editorialAboutHtml|default:$currentContext->getLocalizedData('about')}
 					</div>
 				{/if}
 
