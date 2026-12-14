@@ -3120,6 +3120,166 @@ body.editorial-archive-list-mode .obj_issue_summary a.cover {
     outline: none;
     box-shadow: 0 0 0 3px color-mix(in oklch, var(--accent) 28%, transparent);
   }
+
+  /* Semantic FAQ / disclosure accordions inside custom & policy pages */
+  .editorial-prose details {
+    margin: 0.75rem 0;
+    border: 1px solid var(--rule);
+    border-radius: 0.875rem;
+    background-color: var(--paper);
+    padding: 0.95rem 1.2rem;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+
+  .editorial-prose details[open] {
+    border-color: var(--rule-2);
+    background-color: var(--paper-2);
+  }
+
+  .editorial-prose details > summary {
+    cursor: pointer;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.45;
+    color: var(--ink);
+    list-style-position: inside;
+  }
+
+  .editorial-prose details > summary:hover {
+    color: var(--accent-deep);
+  }
+
+  .editorial-prose details > *:not(summary) {
+    margin-top: 0.75rem;
+  }
+}
+
+/* Indexing Page Manager (/about/databases) editorial theme alignment */
+.ipm-page {
+  --ipm-accent: var(--accent);
+  --ipm-max-width: var(--maxw);
+  padding-inline: var(--gutter);
+  padding-block: clamp(1.75rem, 3.5vw, 3.25rem);
+}
+
+.ipm-page .ipm-page-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.ipm-page .ipm-page-intro {
+  color: var(--ink-2);
+}
+
+.ipm-page .ipm-section-header {
+  border-bottom-color: var(--rule);
+}
+
+.ipm-page .ipm-section-title {
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* Journal Metrics (/journalmetrics/publicpage) editorial theme + Dark Mode alignment */
+.jmx-public-page {
+  width: 100%;
+  max-width: var(--maxw);
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  padding-block: clamp(1.75rem, 3.5vw, 3.25rem);
+}
+
+.jmx-public-page .jmx-dashboard {
+  --jmx-primary: var(--accent);
+  --jmx-primary-dark: var(--accent-deep);
+  --jmx-primary-darker: var(--accent-dark);
+  --jmx-bg: var(--paper-2);
+  --jmx-card-bg: var(--paper);
+  --jmx-border: var(--rule);
+  --jmx-text: var(--ink);
+  --jmx-text-muted: var(--ink-3);
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+.jmx-public-page .jmx-public-header {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.75rem;
+}
+
+.jmx-public-page .jmx-public-header .jmx-public-title {
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 3.6vw, 3rem);
+  font-weight: 400;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+
+.jmx-public-page .jmx-public-subtitle {
+  color: var(--ink-2);
+  font-size: 0.975rem;
+}
+
+.jmx-public-page .jmx-page-section-title {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.jmx-public-page .jmx-card-insufficient,
+.jmx-public-page .jmx-bar-track,
+.jmx-public-page .jmx-mini-bar-bg,
+.jmx-public-page .jmx-flag-placeholder {
+  background: var(--paper-3);
+}
+
+.jmx-public-page .jmx-card-insufficient .jmx-card-label,
+.jmx-public-page .jmx-dim {
+  color: var(--ink-3);
+}
+
+.jmx-public-page .jmx-table td {
+  border-bottom-color: var(--rule);
+}
+
+.jmx-public-page .jmx-table tr:hover td {
+  background: var(--paper-2);
+}
+
+.jmx-public-page .jmx-search-box {
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--rule-2);
+}
+
+.jmx-public-page .jmx-grid {
+  stroke: var(--rule);
+}
+
+.jmx-public-page .jmx-axis-label,
+.jmx-public-page .jmx-donut-center-label {
+  fill: var(--ink-3);
+}
+
+.jmx-public-page .jmx-donut-center-text {
+  fill: var(--ink);
+}
+
+.jmx-public-page .jmx-badge-public,
+.jmx-public-page .jmx-coverage-chip {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  border-color: var(--accent-tint);
 }
 
 /* Keep inline OJS ORCID & ROR SVGs compact (shipped with viewBox only and no width/height attributes) */

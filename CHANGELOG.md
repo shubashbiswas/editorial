@@ -4,6 +4,21 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.6.0] - 2026-12-14
+
+### Added
+- **Portable Root-Relative URL Resolution (`EditorialThemePlugin.php`)**:
+  - Added `NavigationMenus::displaySettings` (`resolveNavigationMenuDisplaySettings()`) and `Templates::Common::Sidebar` (`resolveSidebarHtmlLinks()`) hooks along with `resolvePortableTemplateVars()`, `resolvePortableHtmlUrls()`, and `resolvePortableUrl()` to resolve root-relative links and asset paths (`/public/`, `/robots.txt`, `/llms.txt`, `/favicon.ico`, and OJS page routes) onto the active `base_url` and routing mode.
+- **Indexing Page Manager & Journal Metrics Integration (`EditorialThemePlugin.php`, `styles/input.css`)**:
+  - Recognized `indexingPageManager` (`template-grid.tpl` → `/about/databases`) and `journalMetrics` (`publicpage.tpl` → `/journalmetrics/publicpage`) in `isFrontendPageTemplate()` and `applyPageSeoAndSchema()`, emitting canonical URLs, meta descriptions, and `CollectionPage` / `WebPage` Schema.org JSON-LD.
+  - Styled `.ipm-page` and `.jmx-public-page` / `.jmx-dashboard` using Editorial typography, spacing, and light/dark OKLCH tokens.
+- **Prose Disclosure Accordions & Site Contact Routing (`styles/input.css`, `EditorialThemePlugin.php`)**:
+  - Added semantic `<details>` / `<summary>` accordion styling inside `.editorial-prose`.
+  - Linked `editorialSiteContactUrl` to `/index/contact-publisher` when a site-level `contact-publisher` custom navigation menu item exists (cached via `editorial_site_contact_page_exists`), falling back to the first public journal's `about/contact` page.
+
+### Changed
+- Tightened the default `indexingList` option and fallback in `EditorialThemePlugin.php` from `Google Scholar, Crossref, DOAJ, Scopus, OAI-PMH` to `Google Scholar, Crossref, OAI-PMH`.
+
 ## [1.5.0] - 2026-12-13
 
 ### Added

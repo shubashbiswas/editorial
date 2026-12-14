@@ -107,7 +107,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         $this->addOption('indexingList', 'FieldText', [
             'label' => __('plugins.themes.editorial.option.indexingList.label'),
             'description' => __('plugins.themes.editorial.option.indexingList.description'),
-            'default' => 'Google Scholar, Crossref, DOAJ, Scopus, OAI-PMH',
+            'default' => 'Google Scholar, Crossref, OAI-PMH',
         ]);
 
         $this->addOption('displayStats', 'FieldOptions', [
@@ -262,6 +262,8 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         // Expose normalized theme variables and SEO/schema metadata to Smarty templates
         Hook::add('TemplateManager::display', $this->assignThemeTemplateData(...));
         Hook::add('SitemapHandler::createJournalSitemap', $this->enrichJournalSitemapLastmod(...));
+        Hook::add('NavigationMenus::displaySettings', $this->resolveNavigationMenuDisplaySettings(...));
+        Hook::add('Templates::Common::Sidebar', $this->resolveSidebarHtmlLinks(...), Hook::SEQUENCE_LAST);
     }
 
     /**
@@ -407,18 +409,38 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 $data['editorialSiteContactName'] = trim((string) $site->getLocalizedData('contactName'));
                 $data['editorialSiteContactEmail'] = trim((string) $site->getLocalizedData('contactEmail'));
             }
-            foreach ((array) ($siteData['journalsMeta'] ?? []) as $jMeta) {
-                if (!empty($jMeta['isRestricted']) || !empty($jMeta['noPublish']) || empty($jMeta['path'])) {
-                    continue;
-                }
+            $siteContactSlugExists = $this->rememberCached(
+                'editorial_site_contact_page_exists',
+                300,
+                static fn (): array => [
+                    'exists' => DB::table('navigation_menu_items')
+                        ->whereNull('context_id')
+                        ->where('type', 'NMI_TYPE_CUSTOM')
+                        ->where('path', 'contact-publisher')
+                        ->exists(),
+                ]
+            )['exists'] ?? false;
+            if ($siteContactSlugExists) {
                 $data['editorialSiteContactUrl'] = $request->getDispatcher()->url(
                     $request,
                     PKPApplication::ROUTE_PAGE,
-                    (string) $jMeta['path'],
-                    'about',
-                    'contact'
+                    'index',
+                    'contact-publisher'
                 );
-                break;
+            } else {
+                foreach ((array) ($siteData['journalsMeta'] ?? []) as $jMeta) {
+                    if (!empty($jMeta['isRestricted']) || !empty($jMeta['noPublish']) || empty($jMeta['path'])) {
+                        continue;
+                    }
+                    $data['editorialSiteContactUrl'] = $request->getDispatcher()->url(
+                        $request,
+                        PKPApplication::ROUTE_PAGE,
+                        (string) $jMeta['path'],
+                        'about',
+                        'contact'
+                    );
+                    break;
+                }
             }
             if ($template === 'frontend/pages/indexSite.tpl') {
                 $data['editorialSiteJournalCount'] = $siteData['journalCount'];
@@ -439,6 +461,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             }
         }
 
+        $this->resolvePortableTemplateVars($request, $templateMgr);
         $templateMgr->assign($data);
 
         if ($this->isFrontendPageTemplate($template)) {
@@ -458,6 +481,10 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         }
         return str_starts_with($template, 'frontend/pages/')
             || str_contains($template, 'staticPages')
+            || str_contains($template, 'indexingPageManager')
+            || str_contains($template, 'journalMetrics')
+            || str_ends_with($template, 'template-grid.tpl')
+            || str_ends_with($template, 'publicpage.tpl')
             || str_ends_with($template, ':content.tpl')
             || str_ends_with($template, '/content.tpl');
     }
@@ -495,7 +522,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
      */
     private function parseIndexingItems(Request $request, ?Context $context, bool $hasPln): array
     {
-        $raw = (string) ($this->getOption('indexingList') ?: 'Google Scholar, Crossref, DOAJ, Scopus, OAI-PMH');
+        $raw = (string) ($this->getOption('indexingList') ?: 'Google Scholar, Crossref, OAI-PMH');
         $items = [];
         $seenLabels = [];
 
@@ -1273,6 +1300,21 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                     if ($ogTitle !== '') {
                         $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'WebPage');
                     }
+                } elseif (str_contains($template, 'indexingPageManager') || str_ends_with($template, 'template-grid.tpl')) {
+                    $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about', 'databases');
+                    $ogTitle = trim((string) ($templateMgr->getTemplateVars('ipmPageTitle') ?: __('plugins.themes.editorial.policy.archivingNav')));
+                    $metaDescription = $this->summarizeText(
+                        (string) ($templateMgr->getTemplateVars('ipmIntroText') ?: __('plugins.themes.editorial.seo.indexingDesc', ['journal' => $journalName]))
+                    );
+                    if ($metaDescription === '' || $metaDescription === 'plugins.themes.editorial.seo.indexingDesc') {
+                        $metaDescription = $this->summarizeText("Verified indexing, scholarly registries, persistent identifiers, and long-term digital preservation for {$journalName}.");
+                    }
+                    $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'CollectionPage');
+                } elseif (str_contains($template, 'journalMetrics') || str_ends_with($template, 'publicpage.tpl')) {
+                    $canonicalUrl = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'journalmetrics', 'publicpage');
+                    $ogTitle = trim((string) ($templateMgr->getTemplateVars('pageTitle') ?: 'Journal Metrics'));
+                    $metaDescription = $this->summarizeText("Published editorial activity, peer-review turnaround times, readership, and geographic reach metrics for {$journalName}.");
+                    $jsonLd = $this->buildWebPageJsonLd($request, $context, $ogTitle, $canonicalUrl, $metaDescription, 'WebPage');
                 }
                 break;
         }
@@ -3126,6 +3168,117 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             }
         }
         return $max;
+    }
+
+    /**
+     * Resolve portable root-relative NMI_TYPE_REMOTE_URL items dynamically via OJS dispatcher.
+     */
+    public function resolveNavigationMenuDisplaySettings(string $hookName, array $args): bool
+    {
+        $nmi = $args[0] ?? null;
+        if (!is_object($nmi) || !method_exists($nmi, 'getType') || !method_exists($nmi, 'getUrl') || !method_exists($nmi, 'setUrl')) {
+            return false;
+        }
+        if ($nmi->getType() !== \PKP\navigationMenu\NavigationMenuItem::NMI_TYPE_REMOTE_URL) {
+            return false;
+        }
+        $rawUrl = trim((string) $nmi->getUrl());
+        if ($rawUrl === '' || !str_starts_with($rawUrl, '/') || str_starts_with($rawUrl, '//')) {
+            return false;
+        }
+        $request = Application::get()->getRequest();
+        $nmi->setUrl($this->resolvePortableUrl($request, $rawUrl));
+        return false;
+    }
+
+    /**
+     * Rewrite portable root-relative links inside sidebar block HTML output.
+     */
+    public function resolveSidebarHtmlLinks(string $hookName, array $args): bool
+    {
+        if (!isset($args[2]) || !is_string($args[2]) || $args[2] === '') {
+            return false;
+        }
+        $request = Application::get()->getRequest();
+        $args[2] = $this->resolvePortableHtmlUrls($request, $args[2]);
+        return false;
+    }
+
+    /**
+     * Rewrite portable root-relative href/src paths in rendered rich-text Smarty variables.
+     */
+    private function resolvePortableTemplateVars(Request $request, TemplateManager $templateMgr): void
+    {
+        foreach (['content', 'additionalHomeContent', 'pageFooter', 'privacyStatement', 'about'] as $varName) {
+            $value = $templateMgr->getTemplateVars($varName);
+            if (is_string($value) && str_contains($value, '"/')) {
+                $templateMgr->assign($varName, $this->resolvePortableHtmlUrls($request, $value));
+            }
+        }
+    }
+
+    /**
+     * Replace root-relative href/src attributes with environment-accurate OJS URLs.
+     */
+    private function resolvePortableHtmlUrls(Request $request, string $html): string
+    {
+        return (string) preg_replace_callback(
+            '/\b(href|src)=(["\'])(\/[^"\']*)\2/i',
+            fn (array $m): string => $m[1] . '=' . $m[2] . htmlspecialchars($this->resolvePortableUrl($request, $m[3]), ENT_QUOTES, 'UTF-8') . $m[2],
+            $html
+        );
+    }
+
+    /**
+     * Map a root-relative path (/ijier/about, /index/policies, /public/...) onto the active OJS base_url and routing mode.
+     */
+    private function resolvePortableUrl(Request $request, string $rawUrl): string
+    {
+        $rawUrl = trim($rawUrl);
+        if ($rawUrl === '' || !str_starts_with($rawUrl, '/') || str_starts_with($rawUrl, '//')) {
+            return $rawUrl;
+        }
+
+        $fragment = '';
+        if (($hashPos = strpos($rawUrl, '#')) !== false) {
+            $fragment = substr($rawUrl, $hashPos);
+            $rawUrl = substr($rawUrl, 0, $hashPos);
+        }
+
+        $query = '';
+        if (($qPos = strpos($rawUrl, '?')) !== false) {
+            $query = substr($rawUrl, $qPos + 1);
+            $rawUrl = substr($rawUrl, 0, $qPos);
+        }
+
+        $path = '/' . ltrim($rawUrl, '/');
+        $baseUrl = rtrim((string) $request->getBaseUrl(), '/');
+
+        if (str_starts_with($path, '/public/') || in_array($path, ['/robots.txt', '/llms.txt', '/favicon.ico'], true)) {
+            return $baseUrl . $path . ($query !== '' ? '?' . $query : '') . $fragment;
+        }
+
+        if (str_starts_with($path, '/index.php/')) {
+            $path = '/' . substr($path, strlen('/index.php/'));
+        }
+
+        $dispatcher = $request->getDispatcher();
+        $trimmed = trim($path, '/');
+        if ($trimmed === '') {
+            $url = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, 'index');
+        } else {
+            $segments = array_values(array_filter(explode('/', $trimmed), static fn (string $s): bool => $s !== ''));
+            $contextPath = $segments[0] ?? 'index';
+            $page = $segments[1] ?? null;
+            $op = $segments[2] ?? null;
+            $args = count($segments) > 3 ? array_slice($segments, 3) : null;
+            $url = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, $page, $op, $args);
+        }
+
+        if ($query !== '') {
+            $url .= (str_contains($url, '?') ? '&' : '?') . $query;
+        }
+        return $url . $fragment;
     }
 
     /**
