@@ -47,6 +47,20 @@
     });
 
     mobileDrawer.addEventListener('click', (e) => {
+      const submenuTrigger = e.target.closest('a[data-editorial-submenu-trigger]');
+      if (submenuTrigger) {
+        e.preventDefault();
+        const li = submenuTrigger.closest('li');
+        if (li) {
+          const open = li.classList.toggle('is-open');
+          const subBtn = li.querySelector(':scope > .editorial-mobile-sub-toggle');
+          if (subBtn) {
+            subBtn.setAttribute('aria-expanded', String(open));
+            subBtn.textContent = open ? '−' : '+';
+          }
+        }
+        return;
+      }
       const link = e.target.closest('a[href^="#"]');
       if (link) setMobileMenuOpen(false);
     });
@@ -91,11 +105,20 @@
       }
     });
 
-    if (trigger.hasAttribute('data-editorial-lang-trigger')) {
+    if (trigger.hasAttribute('data-editorial-lang-trigger') || trigger.hasAttribute('data-editorial-submenu-trigger')) {
       trigger.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const isOpen = item.classList.toggle('is-open');
+        const wasOpen = item.classList.contains('is-open');
+        document.querySelectorAll('.editorial-nav-list > li.is-open, .editorial-util-user-nav > li.is-open').forEach((other) => {
+          if (other !== item) {
+            other.classList.remove('is-open');
+            const otherLink = other.querySelector(':scope > a');
+            if (otherLink) otherLink.setAttribute('aria-expanded', 'false');
+          }
+        });
+        const isOpen = !wasOpen;
+        item.classList.toggle('is-open', isOpen);
         trigger.setAttribute('aria-expanded', String(isOpen));
       });
     }
