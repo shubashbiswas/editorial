@@ -253,6 +253,48 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'default' => '',
         ]);
 
+        $this->addOption('parentOrganizationName', 'FieldText', [
+            'label' => __('plugins.themes.editorial.option.parentOrganizationName.label'),
+            'description' => __('plugins.themes.editorial.option.parentOrganizationName.description'),
+            'default' => '',
+        ]);
+
+        $this->addOption('parentOrganizationUrl', 'FieldText', [
+            'label' => __('plugins.themes.editorial.option.parentOrganizationUrl.label'),
+            'description' => __('plugins.themes.editorial.option.parentOrganizationUrl.description'),
+            'default' => '',
+        ]);
+
+        $this->addOption('organizationLegalName', 'FieldText', [
+            'label' => __('plugins.themes.editorial.option.organizationLegalName.label'),
+            'description' => __('plugins.themes.editorial.option.organizationLegalName.description'),
+            'default' => '',
+        ]);
+
+        $this->addOption('organizationFoundingDate', 'FieldText', [
+            'label' => __('plugins.themes.editorial.option.organizationFoundingDate.label'),
+            'description' => __('plugins.themes.editorial.option.organizationFoundingDate.description'),
+            'default' => '',
+        ]);
+
+        $this->addOption('publishingPrinciplesUrl', 'FieldText', [
+            'label' => __('plugins.themes.editorial.option.publishingPrinciplesUrl.label'),
+            'description' => __('plugins.themes.editorial.option.publishingPrinciplesUrl.description'),
+            'default' => '',
+        ]);
+
+        $this->addOption('correctionsPolicyUrl', 'FieldText', [
+            'label' => __('plugins.themes.editorial.option.correctionsPolicyUrl.label'),
+            'description' => __('plugins.themes.editorial.option.correctionsPolicyUrl.description'),
+            'default' => '',
+        ]);
+
+        $this->addOption('ethicsPolicyUrl', 'FieldText', [
+            'label' => __('plugins.themes.editorial.option.ethicsPolicyUrl.label'),
+            'description' => __('plugins.themes.editorial.option.ethicsPolicyUrl.description'),
+            'default' => '',
+        ]);
+
         // Load compiled Tailwind v4 stylesheet (Google Fonts are loaded non-blockingly in headerHead.tpl)
         $this->addStyle('editorial-tailwind', 'styles/dist/output.css');
 
@@ -339,6 +381,11 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             'editorialHasCsl' => $hasCsl,
             'editorialHasGoogleScholar' => $hasGoogleScholar,
             'editorialHasPln' => $hasPln,
+            'editorialSiteLinks' => $this->getSiteCustomPageLinks($request),
+            'editorialParentOrgName' => $this->getSiteInheritedOption('parentOrganizationName', $contextId),
+            'editorialParentOrgUrl' => $this->sanitizeHttpUrl($this->getSiteInheritedOption('parentOrganizationUrl', $contextId)) ?? '',
+            'editorialLegalName' => $this->getSiteInheritedOption('organizationLegalName', $contextId),
+            'editorialFoundingDate' => $this->getSiteInheritedOption('organizationFoundingDate', $contextId),
         ];
 
         $locale = Locale::getLocale();
@@ -424,7 +471,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 }
             }
         } else {
-            $siteData = $this->rememberCached("editorial_theme_site_data_v6_{$locale}", 300, $this->computeSiteData(...));
+            $siteData = $this->rememberCached("editorial_theme_site_data_v7_{$locale}", 300, $this->computeSiteData(...));
             $data['editorialSiteNavJournals'] = $siteData['navJournals'];
             $data['editorialAccessLabel'] = __('plugins.themes.editorial.openAccess');
             $data['editorialReviewLabel'] = __('plugins.themes.editorial.peerReviewed');
@@ -432,6 +479,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             if ($site) {
                 $data['editorialSiteContactName'] = trim((string) $site->getLocalizedData('contactName'));
                 $data['editorialSiteContactEmail'] = trim((string) $site->getLocalizedData('contactEmail'));
+                $data['editorialSiteAnnouncementsEnabled'] = (bool) $site->getData('enableAnnouncements');
             }
             $siteContactSlugExists = $this->rememberCached(
                 'editorial_site_contact_page_exists',
@@ -466,7 +514,6 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                     break;
                 }
             }
-            $data['editorialSiteLinks'] = $this->getSiteCustomPageLinks($request);
             if ($template === 'frontend/pages/indexSite.tpl') {
                 $data['editorialSiteJournalCount'] = $siteData['journalCount'];
                 $data['editorialSiteTotalIssues'] = $siteData['totalIssues'];
@@ -1785,7 +1832,8 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 'name' => trim((string) ($context->getData('publisherInstitution') ?: $homeName)),
                 'contactPoint' => $contactPoint,
             ];
-            if ($sameAsUrls = $this->getOrganizationSameAsUrls()) {
+            $this->enrichPublisherOrganizationNode($contactOrg, $request, $context);
+            if ($sameAsUrls = $this->getOrganizationSameAsUrls(true)) {
                 $contactOrg['sameAs'] = count($sameAsUrls) === 1 ? $sameAsUrls[0] : $sameAsUrls;
             }
             $pageNode['mainEntity'] = $contactOrg;
@@ -2086,7 +2134,8 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 'name' => $publisherName,
                 'url' => $pubUrl ?: $periodical['url'],
             ];
-            if ($sameAsUrls = $this->getOrganizationSameAsUrls()) {
+            $this->enrichPublisherOrganizationNode($pubOrg, $request, $context);
+            if ($sameAsUrls = $this->getOrganizationSameAsUrls(true)) {
                 $pubOrg['sameAs'] = count($sameAsUrls) === 1 ? $sameAsUrls[0] : $sameAsUrls;
             }
             $ld['publisher'] = $pubOrg;
@@ -2167,6 +2216,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             }
         }
         $this->applyOrganizationContactAndAddress($organizationNode, $phone, $address, $countryName, $contactEmail, $contactName);
+        $this->enrichPublisherOrganizationNode($organizationNode, $request, null);
 
         $websiteNode = [
             '@type' => 'WebSite',
@@ -2431,14 +2481,17 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
     /**
      * Parse and validate external social/directory profile URLs for Schema.org sameAs.
      */
-    private function getOrganizationSameAsUrls(): array
+    private function getOrganizationSameAsUrls(bool $excludeIssnPortal = false): array
     {
         $urls = [];
-        $raw = trim((string) $this->getOption('organizationSameAs'));
+        $raw = trim($this->getSiteInheritedOption('organizationSameAs'));
         if ($raw !== '') {
             $parts = preg_split('/[\r\n,]+/u', $raw) ?: [];
             foreach ($parts as $part) {
                 if ($valid = $this->sanitizeHttpUrl((string) $part)) {
+                    if ($excludeIssnPortal && str_starts_with($valid, 'https://portal.issn.org/resource/ISSN/')) {
+                        continue;
+                    }
                     $urls[$valid] = $valid;
                 }
             }
@@ -2453,12 +2506,98 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 }
                 [, $rawUrl] = array_pad(explode('|', $part, 2), 2, '');
                 if ($valid = $this->sanitizeHttpUrl((string) $rawUrl)) {
+                    if ($excludeIssnPortal && str_starts_with($valid, 'https://portal.issn.org/resource/ISSN/')) {
+                        continue;
+                    }
                     $urls[$valid] = $valid;
                 }
             }
         }
 
         return array_values($urls);
+    }
+
+    /**
+     * Read a theme option for the current context, falling back to site-level (context_id = 0) settings.
+     */
+    private function getSiteInheritedOption(string $name, ?int $contextId = null): string
+    {
+        $value = trim((string) $this->getOption($name));
+        if ($value !== '') {
+            return $value;
+        }
+        $resolvedContextId = $contextId ?? (Application::get()->getRequest()->getContext()?->getId() ?? PKPApplication::SITE_CONTEXT_ID);
+        if ((int) $resolvedContextId === PKPApplication::SITE_CONTEXT_ID) {
+            return '';
+        }
+        $siteOptions = $this->rememberCached(
+            'editorial_site_theme_options_v1',
+            300,
+            static function (): array {
+                $rows = DB::table('plugin_settings')
+                    ->where('plugin_name', 'editorialthemeplugin')
+                    ->where('context_id', PKPApplication::SITE_CONTEXT_ID)
+                    ->get(['setting_name', 'setting_value']);
+                $map = [];
+                foreach ($rows as $row) {
+                    $map[(string) $row->setting_name] = (string) ($row->setting_value ?? '');
+                }
+                return $map;
+            }
+        );
+        return trim((string) ($siteOptions[$name] ?? ''));
+    }
+
+    /**
+     * Enrich a Schema.org publisher Organization node with legalName, parentOrganization, foundingDate, and policy URLs.
+     */
+    private function enrichPublisherOrganizationNode(array &$organizationNode, Request $request, ?Context $context): void
+    {
+        $contextId = $context ? (int) $context->getId() : PKPApplication::SITE_CONTEXT_ID;
+
+        if ($legalName = $this->getSiteInheritedOption('organizationLegalName', $contextId)) {
+            $organizationNode['legalName'] = $legalName;
+        }
+        if ($foundingDate = $this->getSiteInheritedOption('organizationFoundingDate', $contextId)) {
+            $organizationNode['foundingDate'] = $foundingDate;
+        }
+        if ($parentName = $this->getSiteInheritedOption('parentOrganizationName', $contextId)) {
+            $parentNode = [
+                '@type' => 'Organization',
+                'name' => $parentName,
+            ];
+            if ($parentUrl = $this->sanitizeHttpUrl($this->getSiteInheritedOption('parentOrganizationUrl', $contextId))) {
+                $parentNode['url'] = $parentUrl;
+            }
+            $organizationNode['parentOrganization'] = $parentNode;
+        }
+
+        $siteLinks = $this->getSiteCustomPageLinks($request);
+        $journalLinks = $context ? $this->getJournalCustomPageLinks($request, $context) : [];
+        $dispatcher = $request->getDispatcher();
+        $contextPath = $context ? (string) $context->getPath() : 'index';
+
+        $publishingPrinciples = $this->sanitizeHttpUrl($this->getSiteInheritedOption('publishingPrinciplesUrl', $contextId))
+            ?: ($journalLinks['policies'] ?? null)
+            ?: ($context ? $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'about') : null)
+            ?: ($siteLinks['policies'] ?? null);
+        if ($publishingPrinciples) {
+            $organizationNode['publishingPrinciples'] = $publishingPrinciples;
+        }
+
+        $correctionsPolicy = $this->sanitizeHttpUrl($this->getSiteInheritedOption('correctionsPolicyUrl', $contextId))
+            ?: ($siteLinks['corrections-retractions'] ?? null)
+            ?: ($journalLinks['policies'] ?? null);
+        if ($correctionsPolicy) {
+            $organizationNode['correctionsPolicy'] = $correctionsPolicy;
+        }
+
+        $ethicsPolicy = $this->sanitizeHttpUrl($this->getSiteInheritedOption('ethicsPolicyUrl', $contextId))
+            ?: ($journalLinks['policies'] ?? null)
+            ?: ($siteLinks['policies'] ?? null);
+        if ($ethicsPolicy) {
+            $organizationNode['ethicsPolicy'] = $ethicsPolicy;
+        }
     }
 
     /**
@@ -2501,7 +2640,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
             }
             $organizationNode['contactPoint'] = $contactPoint;
         }
-        $sameAsUrls = $this->getOrganizationSameAsUrls();
+        $sameAsUrls = $this->getOrganizationSameAsUrls(true);
         if ($sameAsUrls) {
             $organizationNode['sameAs'] = count($sameAsUrls) === 1 ? $sameAsUrls[0] : $sameAsUrls;
         }
@@ -2547,6 +2686,7 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         }
         $countryName = trim((string) ($policyData['countryName'] ?? ''));
         $this->applyOrganizationContactAndAddress($organizationNode, $contactPhone, $mailingAddress, $countryName, $contactEmail, '');
+        $this->enrichPublisherOrganizationNode($organizationNode, $request, $context);
 
         $issns = array_values(array_unique(array_filter([
             $policyData['onlineIssn'] ?? '',
@@ -3003,6 +3143,8 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
                 'articles' => $stats['articles'],
                 'currentIssue' => $currentIssue ? $currentIssue->getIssueIdentification() : null,
                 'currentIssueCoverUrl' => $currentIssue ? $currentIssue->getLocalizedCoverImageUrl() : null,
+                'hasMetrics' => $this->isPluginEnabled('generic', 'journalmetricsplugin', $journalId),
+                'hasCertificateVerify' => $this->isPluginEnabled('generic', 'reviewercertificateplugin', $journalId),
                 'isRestricted' => false,
                 'noPublish' => false,
             ];
@@ -3307,6 +3449,9 @@ class EditorialThemePlugin extends \PKP\plugins\ThemePlugin
         }
         if ($this->isPluginEnabled('generic', 'journalmetricsplugin', $contextId)) {
             $links['metrics'] = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'journalmetrics', 'publicpage');
+        }
+        if ($this->isPluginEnabled('generic', 'reviewercertificateplugin', $contextId)) {
+            $links['certificateVerify'] = $dispatcher->url($request, PKPApplication::ROUTE_PAGE, $contextPath, 'certificate', 'verify');
         }
         return $links;
     }

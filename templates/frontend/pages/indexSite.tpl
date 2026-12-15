@@ -79,6 +79,12 @@
 							<span>{translate key="plugins.themes.editorial.site.exploreJournals"}</span>
 							<span aria-hidden="true">&darr;</span>
 						</a>
+						{if $editorialSiteLinks['call-for-papers']}
+							<a href="{$editorialSiteLinks['call-for-papers']|escape}" class="inline-flex items-center gap-1.5 border border-ink bg-paper px-4 py-2 text-xs font-medium text-ink hover:bg-ink hover:text-paper transition-colors">
+								<span>{translate key="plugins.themes.editorial.footer.callForPapers"}</span>
+								<span aria-hidden="true">&rarr;</span>
+							</a>
+						{/if}
 						{foreach from=$journals item=quickJournal name=quickNav}
 							{if $smarty.foreach.quickNav.iteration <= 6}
 								<a href="{url journal=$quickJournal->getPath() router=PKP\core\PKPApplication::ROUTE_PAGE}" class="inline-flex items-center border border-rule-2 bg-paper px-3 py-2 font-mono text-[11px] font-medium uppercase tracking-wider text-ink-2 hover:border-ink hover:text-ink transition-colors">
@@ -331,6 +337,13 @@
 									{elseif $journal->getData('printIssn')}
 										<span class="text-ink-3">ISSN {$journal->getData('printIssn')|escape}</span>
 									{/if}
+									{if !$jMeta.isRestricted && !$jMeta.noPublish}
+										{if $jMeta.articles >= 50}
+											<span class="border border-rule bg-paper-2 px-2 py-0.5 text-[10px] text-ink-2">{translate key="plugins.themes.editorial.site.flagshipActive"}</span>
+										{else}
+											<span class="border border-rule bg-paper-2 px-2 py-0.5 text-[10px] text-ink-2">{translate key="plugins.themes.editorial.site.acceptingSubmissions"}</span>
+										{/if}
+									{/if}
 								</div>
 
 								<h3 class="font-serif text-2xl font-medium leading-snug text-ink">
@@ -369,6 +382,11 @@
 									<a href="{url journal=$journal->getPath() page="issue" op="current" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="inline-flex items-center border border-rule-2 bg-paper px-3.5 py-2 text-xs font-medium text-ink hover:border-ink transition-colors">
 										{translate key="site.journalCurrent"}
 									</a>
+									{if $jMeta.hasMetrics}
+										<a href="{url journal=$journal->getPath() page="journalmetrics" op="publicpage" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="inline-flex items-center border border-rule-2 bg-paper px-3.5 py-2 text-xs font-medium text-ink hover:border-ink transition-colors">
+											{translate key="plugins.themes.editorial.footer.journalMetrics"}
+										</a>
+									{/if}
 									<a href="{url journal=$journal->getPath() page="about" op="submissions" router=PKP\core\PKPApplication::ROUTE_PAGE}" class="ml-auto text-xs font-medium text-accent-deep hover:underline underline-offset-4">
 										{translate key="plugins.themes.editorial.submit"} &rarr;
 									</a>
@@ -381,7 +399,104 @@
 		{/if}
 	</section>
 
-	{* 5. Latest Research Across Our Journals *}
+	{* 5. Governance, Ownership & Publishing Standards Band *}
+	<section class="border-t border-rule bg-paper py-8 sm:py-14" id="siteGovernance">
+		<div class="editorial-wrap">
+			<div class="mb-6 flex flex-wrap items-end justify-between gap-4 border-b border-ink pb-4 sm:mb-8 sm:pb-5">
+				<div>
+					<div class="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-accent-deep">
+						{translate key="plugins.themes.editorial.site.trustEyebrow"}
+					</div>
+					<h2 class="mt-2 font-serif text-2xl font-normal tracking-tight text-ink sm:text-3xl lg:text-4xl">
+						{translate key="plugins.themes.editorial.site.trustTitle"}
+					</h2>
+				</div>
+				{if $editorialSiteLinks['about-publisher']}
+					<a href="{$editorialSiteLinks['about-publisher']|escape}" class="border-b border-ink pb-0.5 text-sm font-medium text-ink hover:border-accent-deep hover:text-accent-deep transition-colors">
+						{translate key="plugins.themes.editorial.site.aboutPublisher"} &rarr;
+					</a>
+				{/if}
+			</div>
+
+			<div class="grid grid-cols-1 border-l border-t border-rule sm:grid-cols-2 lg:grid-cols-4 [&>*]:border-r [&>*]:border-b [&>*]:border-rule">
+				<div class="flex min-w-0 flex-col justify-between gap-4 p-5 sm:p-6">
+					<div class="space-y-2.5">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">01 / 04</div>
+						<h3 class="font-serif text-xl font-medium text-ink">{translate key="plugins.themes.editorial.site.trustOwnershipTitle"}</h3>
+						<p class="text-sm leading-relaxed text-ink-2">
+							{if $editorialParentOrgName}
+								{translate key="plugins.themes.editorial.site.trustOwnershipDesc" parent=$editorialParentOrgName|escape}
+							{else}
+								{translate key="plugins.themes.editorial.site.trustOwnershipFallback"}
+							{/if}
+						</p>
+					</div>
+					{if $editorialSiteLinks['about-publisher']}
+						<a href="{$editorialSiteLinks['about-publisher']|escape}" class="font-mono text-[11px] uppercase tracking-wider text-accent-deep hover:underline underline-offset-4">
+							{translate key="plugins.themes.editorial.site.aboutPublisher"} &rarr;
+						</a>
+					{/if}
+				</div>
+
+				<div class="flex min-w-0 flex-col justify-between gap-4 p-5 sm:p-6">
+					<div class="space-y-2.5">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">02 / 04</div>
+						<h3 class="font-serif text-xl font-medium text-ink">{translate key="plugins.themes.editorial.site.trustEthicsTitle"}</h3>
+						<p class="text-sm leading-relaxed text-ink-2">
+							{translate key="plugins.themes.editorial.site.trustEthicsDesc"}
+						</p>
+					</div>
+					<div class="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-wider">
+						{if $editorialSiteLinks.policies}
+							<a href="{$editorialSiteLinks.policies|escape}" class="text-accent-deep hover:underline underline-offset-4">{translate key="plugins.themes.editorial.policy.ethicsNav"} &rarr;</a>
+						{/if}
+						{if $editorialSiteLinks['corrections-retractions']}
+							<a href="{$editorialSiteLinks['corrections-retractions']|escape}" class="text-ink-2 hover:text-ink hover:underline underline-offset-4">{translate key="plugins.themes.editorial.site.correctionsRetractions"} &rarr;</a>
+						{/if}
+					</div>
+				</div>
+
+				<div class="flex min-w-0 flex-col justify-between gap-4 p-5 sm:p-6">
+					<div class="space-y-2.5">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">03 / 04</div>
+						<h3 class="font-serif text-xl font-medium text-ink">{translate key="plugins.themes.editorial.site.trustAuthorTitle"}</h3>
+						<p class="text-sm leading-relaxed text-ink-2">
+							{translate key="plugins.themes.editorial.site.trustAuthorDesc"}
+						</p>
+					</div>
+					{if $editorialSiteLinks['author-resources']}
+						<a href="{$editorialSiteLinks['author-resources']|escape}" class="font-mono text-[11px] uppercase tracking-wider text-accent-deep hover:underline underline-offset-4">
+							{translate key="plugins.themes.editorial.site.authorResources"} &rarr;
+						</a>
+					{elseif $editorialSiteLinks['call-for-papers']}
+						<a href="{$editorialSiteLinks['call-for-papers']|escape}" class="font-mono text-[11px] uppercase tracking-wider text-accent-deep hover:underline underline-offset-4">
+							{translate key="plugins.themes.editorial.footer.callForPapers"} &rarr;
+						</a>
+					{/if}
+				</div>
+
+				<div class="flex min-w-0 flex-col justify-between gap-4 p-5 sm:p-6">
+					<div class="space-y-2.5">
+						<div class="font-mono text-[11px] uppercase tracking-[0.14em] text-ink-3">04 / 04</div>
+						<h3 class="font-serif text-xl font-medium text-ink">{translate key="plugins.themes.editorial.site.trustInfraTitle"}</h3>
+						<p class="text-sm leading-relaxed text-ink-2">
+							{translate key="plugins.themes.editorial.site.trustInfraDesc"}
+						</p>
+					</div>
+					<div class="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] uppercase tracking-wider">
+						{if $editorialSiteLinks['indexing-preservation']}
+							<a href="{$editorialSiteLinks['indexing-preservation']|escape}" class="text-accent-deep hover:underline underline-offset-4">{translate key="plugins.themes.editorial.policy.archivingNav"} &rarr;</a>
+						{/if}
+						{if $editorialSiteLinks['for-libraries']}
+							<a href="{$editorialSiteLinks['for-libraries']|escape}" class="text-ink-2 hover:text-ink hover:underline underline-offset-4">{translate key="plugins.themes.editorial.site.forLibraries"} &rarr;</a>
+						{/if}
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	{* 6. Latest Research Across Our Journals *}
 	{if $editorialSiteLatestArticles && $editorialSiteLatestArticles|@count}
 		<section class="border-t border-rule bg-paper-2/45 py-8 sm:py-16" id="siteLatestResearch">
 			<div class="editorial-wrap">

@@ -817,8 +817,35 @@
   document.addEventListener('usageStatsChartOptions.pkp', (event) => {
     applyEditorialChartOptions(event.chartOptions);
   });
-  document.addEventListener('usageStatsChartLoaded.pkp', syncUsageStatsCharts);
+  document.addEventListener('usageStatsChartLoaded.pkp', (event) => {
+    const loadedSection = event.target && event.target.closest ? event.target.closest('.downloads_chart') : null;
+    if (loadedSection) {
+      loadedSection.hidden = false;
+    }
+    syncUsageStatsCharts();
+  });
   syncUsageStatsCharts();
+
+  const hideRedundantEmptyUsageCharts = () => {
+    document.querySelectorAll('.downloads_chart[data-has-viewcounter="1"]').forEach((section) => {
+      const hasNotice = section.querySelector('.usageStatsUnavailable');
+      if (!hasNotice) return;
+      const canvas = section.querySelector('canvas.usageStatsGraph');
+      const objId = canvas ? canvas.getAttribute('data-object-id') : null;
+      const subData = window.pkpUsageStats && window.pkpUsageStats.data && window.pkpUsageStats.data.Submission && objId
+        ? window.pkpUsageStats.data.Submission[objId]
+        : null;
+      const hasChartData = Boolean(subData && typeof subData.data !== 'undefined');
+      if (!hasChartData) {
+        section.hidden = true;
+      }
+    });
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', hideRedundantEmptyUsageCharts);
+  } else {
+    hideRedundantEmptyUsageCharts();
+  }
 
   const themeToggleBtn = document.querySelector('[data-editorial-theme-toggle]');
   if (themeToggleBtn) {

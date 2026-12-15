@@ -708,3 +708,96 @@ msgstr "Corrections & Retractions"
 
 msgid "plugins.themes.editorial.site.termsOfUse"
 msgstr "Terms of Use"
+
+msgid "plugins.themes.editorial.option.parentOrganizationName.label"
+msgstr "Parent Organization / Legal Operator"
+
+msgid "plugins.themes.editorial.option.parentOrganizationName.description"
+msgstr "Optional legal parent entity operating the publisher (e.g., Rupokar Innovations). Inherited across journals if left blank at journal level and emitted in Schema.org parentOrganization."
+
+msgid "plugins.themes.editorial.option.parentOrganizationUrl.label"
+msgstr "Parent Organization URL"
+
+msgid "plugins.themes.editorial.option.parentOrganizationUrl.description"
+msgstr "Optional official website URL for the parent organization."
+
+msgid "plugins.themes.editorial.option.organizationLegalName.label"
+msgstr "Formal Legal Name"
+
+msgid "plugins.themes.editorial.option.organizationLegalName.description"
+msgstr "Optional full legal name emitted as Schema.org legalName (e.g., Scholars Journal Publishing House, a division of Rupokar Innovations)."
+
+msgid "plugins.themes.editorial.option.organizationFoundingDate.label"
+msgstr "Founding Year / Date"
+
+msgid "plugins.themes.editorial.option.organizationFoundingDate.description"
+msgstr "Optional founding year or ISO date (e.g., 2013) emitted in Schema.org foundingDate."
+
+msgid "plugins.themes.editorial.option.publishingPrinciplesUrl.label"
+msgstr "Publishing Principles URL"
+
+msgid "plugins.themes.editorial.option.publishingPrinciplesUrl.description"
+msgstr "Optional override URL for Schema.org publishingPrinciples (auto-detected from policy/about pages if left blank)."
+
+msgid "plugins.themes.editorial.option.correctionsPolicyUrl.label"
+msgstr "Corrections & Retractions Policy URL"
+
+msgid "plugins.themes.editorial.option.correctionsPolicyUrl.description"
+msgstr "Optional override URL for Schema.org correctionsPolicy (auto-detected if left blank)."
+
+msgid "plugins.themes.editorial.option.ethicsPolicyUrl.label"
+msgstr "Ethics Policy URL"
+
+msgid "plugins.themes.editorial.option.ethicsPolicyUrl.description"
+msgstr "Optional override URL for Schema.org ethicsPolicy (auto-detected if left blank)."
+
+msgid "plugins.themes.editorial.site.flagshipActive"
+msgstr "Flagship · Active"
+
+msgid "plugins.themes.editorial.site.acceptingSubmissions"
+msgstr "Accepting Submissions"
+
+msgid "plugins.themes.editorial.site.trustEyebrow"
+msgstr "Governance & Publishing Standards"
+
+msgid "plugins.themes.editorial.site.trustTitle"
+msgstr "Transparent Ownership, Ethics & Scholarly Infrastructure"
+
+msgid "plugins.themes.editorial.site.trustOwnershipTitle"
+msgstr "Ownership & Legal Imprint"
+
+msgid "plugins.themes.editorial.site.trustOwnershipDesc"
+msgstr "Operated by {$parent}, with strict separation between publisher administration and independent journal editorial boards."
+
+msgid "plugins.themes.editorial.site.trustOwnershipFallback"
+msgstr "Independent open-access academic publishing with transparent ownership, verifiable contact channels, and editorial autonomy."
+
+msgid "plugins.themes.editorial.site.trustEthicsTitle"
+msgstr "COPE & DOAJ v5.0 Alignment"
+
+msgid "plugins.themes.editorial.site.trustEthicsDesc"
+msgstr "Double-anonymous peer review, explicit AI and authorship disclosures, zero advertising, and formal correction and retraction procedures."
+
+msgid "plugins.themes.editorial.site.trustAuthorTitle"
+msgstr "Author & Reviewer Resources"
+
+msgid "plugins.themes.editorial.site.trustAuthorDesc"
+msgstr "Zero submission fees, transparent post-acceptance APCs with LMIC/hardship waivers, ORCID/CRediT, and QR-verifiable reviewer certificates."
+
+msgid "plugins.themes.editorial.site.trustInfraTitle"
+msgstr "Open Discovery & Libraries"
+
+msgid "plugins.themes.editorial.site.trustInfraDesc"
+msgstr "Persistent Crossref DOIs, OAI-PMH 2.0 metadata harvesting, per-journal COUNTER R5 SUSHI usage endpoints, and preservation workflows."
+
+msgid "plugins.themes.editorial.site.authorResources"
+msgstr "Author & Reviewer Resources"
+
+msgid "plugins.themes.editorial.site.legalImprintOf"
+msgstr "An academic publishing imprint of {$parent}"
+
+msgid "plugins.themes.editorial.site.operatedBy"
+msgstr "Operated by {$parent}"
+
+msgid "plugins.themes.editorial.footer.verifyCertificate"
+msgstr "Verify Reviewer Certificate"

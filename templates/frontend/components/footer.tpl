@@ -87,6 +87,16 @@
 								{$currentContext->getLocalizedData('publisherInstitution')|escape}
 							</p>
 						{/if}
+						{if !$currentContext && $editorialParentOrgName}
+							<p class="font-mono text-[11px] uppercase tracking-[0.12em] text-paper/65">
+								{if $editorialParentOrgUrl}
+									{translate key="plugins.themes.editorial.site.operatedBy" parent=""}
+									<a href="{$editorialParentOrgUrl|escape}" target="_blank" rel="noopener" class="text-paper/85 hover:text-accent-tint underline underline-offset-4 transition-colors">{$editorialParentOrgName|escape}</a>
+								{else}
+									{translate key="plugins.themes.editorial.site.operatedBy" parent=$editorialParentOrgName|escape}
+								{/if}
+							</p>
+						{/if}
 
 						{if $currentContext && ($currentContext->getData('printIssn') || $currentContext->getData('onlineIssn'))}
 							<div class="flex flex-wrap gap-x-5 gap-y-1.5 font-mono text-xs uppercase tracking-[0.12em] text-paper/65">
@@ -155,6 +165,9 @@
 								{/if}
 								{if $editorialJournalCustomPages['for-reviewers']}
 									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages['for-reviewers']|escape}">{translate key="plugins.themes.editorial.forReviewers"}</a></li>
+								{/if}
+								{if $editorialJournalCustomPages.certificateVerify}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialJournalCustomPages.certificateVerify|escape}">{translate key="plugins.themes.editorial.footer.verifyCertificate"}</a></li>
 								{/if}
 								<li><a class="hover:text-accent-tint transition-colors" href="{url router=PKP\core\PKPApplication::ROUTE_PAGE page="about" op="contact"}">{translate key="about.contact"}</a></li>
 							</ul>
@@ -231,11 +244,17 @@
 								{if $editorialSiteLinks['about-publisher']}
 									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['about-publisher']|escape}">{translate key="plugins.themes.editorial.site.aboutPublisher"}</a></li>
 								{/if}
+								{if $editorialSiteLinks['author-resources']}
+									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['author-resources']|escape}">{translate key="plugins.themes.editorial.site.authorResources"}</a></li>
+								{/if}
 								{if $editorialSiteLinks['publishing-services']}
 									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['publishing-services']|escape}">{translate key="plugins.themes.editorial.site.publishingPartnerships"}</a></li>
 								{/if}
 								{if $editorialSiteLinks['for-libraries']}
 									<li><a class="hover:text-accent-tint transition-colors" href="{$editorialSiteLinks['for-libraries']|escape}">{translate key="plugins.themes.editorial.site.forLibraries"}</a></li>
+								{/if}
+								{if $editorialSiteAnnouncementsEnabled}
+									<li><a class="hover:text-accent-tint transition-colors" href="{url page="announcement" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="announcement.announcements"}</a></li>
 								{/if}
 								<li><a class="hover:text-accent-tint transition-colors" href="{url page="search" router=PKP\core\PKPApplication::ROUTE_PAGE}">{translate key="common.search"}</a></li>
 							</ul>
@@ -310,6 +329,9 @@
 							{$currentContext->getLocalizedName()|escape}
 						{else}
 							{$siteTitle|escape}
+							{if $editorialParentOrgName}
+								&middot; {translate key="plugins.themes.editorial.site.legalImprintOf" parent=$editorialParentOrgName|escape}
+							{/if}
 						{/if}
 					</div>
 				</div>

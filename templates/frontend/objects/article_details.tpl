@@ -383,7 +383,7 @@
 				{* Usage statistics chart (only when theme option enabled) *}
 				{if $activeTheme && $activeTheme->getOption('displayStats') && $activeTheme->getOption('displayStats') != 'none'}
 					{$activeTheme->displayUsageStatsGraph($article->getId())}
-					<section class="item downloads_chart rounded-2xl border border-rule bg-paper-2 p-3.5 sm:p-6 space-y-3">
+					<section class="item downloads_chart rounded-2xl border border-rule bg-paper-2 p-3.5 sm:p-6 space-y-3" data-has-viewcounter="{if $articleMainHook|trim}1{else}0{/if}">
 						<h2 class="editorial-toc-heading label font-mono text-xs font-semibold uppercase tracking-widest text-ink-3">
 							{translate key="plugins.themes.editorial.displayStats.downloads"}
 						</h2>

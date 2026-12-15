@@ -4,6 +4,19 @@ All notable changes to the **Editorial Tailwind Theme** for OJS 3.5+ are documen
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and releases map cleanly to OJS 4-part `version.xml` tags (`1.0.0.0` → `v1.0.0`).
 
+## [1.9.0] - 2026-12-15
+
+### Added
+- **Organization Governance Schema & Site-Inherited Theme Options (`EditorialThemePlugin.php`, `locale/en/locale.po`)**:
+  - Added 7 theme options (`parentOrganizationName`, `parentOrganizationUrl`, `organizationLegalName`, `organizationFoundingDate`, `publishingPrinciplesUrl`, `correctionsPolicyUrl`, `ethicsPolicyUrl`) and `getSiteInheritedOption()` so site-level (`context_id = 0`) values are inherited across journals when left blank at the journal level (also applied to `organizationSameAs`).
+  - Added `enrichPublisherOrganizationNode()` to emit `legalName`, `foundingDate`, `parentOrganization`, `publishingPrinciples`, `correctionsPolicy`, and `ethicsPolicy` on Schema.org `Organization` / `publisher` / `mainEntity` nodes, while excluding `portal.issn.org/resource/ISSN/` URLs from organization `sameAs`.
+- **Site Governance Band, Directory Badges & Footer Integration (`indexSite.tpl`, `indexJournal.tpl`, `footer.tpl`, `EditorialThemePlugin.php`, `locale/en/locale.po`)**:
+  - Added the 4-card **Governance, Ownership & Publishing Standards** section (`#siteGovernance`), hero Call for Papers button, journal status badges (`Flagship · Active` / `Accepting Submissions`), and per-journal `Journal Metrics` links (`hasMetrics`) to `indexSite.tpl`.
+  - Exposed `editorialSiteLinks` globally, added `editorialSiteAnnouncementsEnabled`, rendered parent-organization imprint/operator attribution, `Author & Reviewer Resources`, and `Announcements` in the site footer, and added `ReviewerCertificatePlugin` verification links (`certificateVerify`) in the journal footer.
+  - Added `printIssn` badge alongside `onlineIssn` on `indexJournal.tpl`.
+- **Redundant UsageStats Chart Suppression (`article_details.tpl`, `js/main.js`)**:
+  - Tagged `.downloads_chart` with `data-has-viewcounter` and added `hideRedundantEmptyUsageCharts()` in `js/main.js` to hide empty `usageStatsUnavailable` chart sections when Viewcounter stats are active, revealing them if `usageStatsChartLoaded.pkp` fires.
+
 ## [1.8.0] - 2026-12-14
 
 ### Added

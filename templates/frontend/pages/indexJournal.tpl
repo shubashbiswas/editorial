@@ -31,6 +31,11 @@
 					<span class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] uppercase tracking-wider text-ink-2">
 						{$editorialReviewLabel|default:"Peer Reviewed"|escape}
 					</span>
+					{if $currentJournal->getData('printIssn')}
+						<span class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] text-ink-3">
+							ISSN {$currentJournal->getData('printIssn')|escape}
+						</span>
+					{/if}
 					{if $currentJournal->getData('onlineIssn')}
 						<span class="inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-mono text-[11px] text-ink-3">
 							e-ISSN {$currentJournal->getData('onlineIssn')|escape}
